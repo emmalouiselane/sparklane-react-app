@@ -4,6 +4,7 @@
 .today-date-controls button svg { width: 16px; height: 16px; }
 .today-date-controls > span { min-width: 106px; color: var(--color-text); font-size: .75rem; text-align: center; white-space: nowrap; }
 .today-heading h1 span { color: var(--color-highlight); }
+.page-container.today-page { padding-bottom: 5.5rem; }
 .today-page > .module-guidance { margin: .75rem 0 0; }
 .today-hero p, .today-feature-card p { margin: 0; color: var(--color-text-light); font-size: .83rem; }
 .today-date { flex: none; width: 100px; height: 86px; display: grid; place-content: center; text-align: center; border: 1px solid var(--color-border-soft); background: var(--color-surface); border-radius: 18px; }
@@ -16,11 +17,31 @@
 .today-hero-actions { display: flex; gap: .65rem; flex-wrap: wrap; margin-left: auto; }
 .today-hero-actions button { display: inline-flex; align-items: center; gap: .55rem; padding: .7rem .85rem; color: var(--color-text); background: var(--color-primary-soft); border: 1px solid var(--color-primary-border); border-radius: 12px; font-weight: 700; font-size: .78rem; }
 .today-hero-actions button:hover { background: var(--color-accent-light); }
-.today-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: .75rem; }
-.weekly-intention { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-width: 0; margin: auto; text-align: center; }
+.today-grid { column-count: 2; column-gap: .75rem; column-fill: balance; }
+.weekly-intention { display: flex; align-items: center; justify-content: center; gap: 1.5rem; min-width: 0; margin: .75rem auto; text-align: center; }
 .weekly-intention > div { min-width: 0; }
 .weekly-intention p { margin: 0; color: var(--color-text); font-size: .88rem; line-height: 1.55; }
 .today-column { display: grid; align-content: start; gap: .75rem; min-width: 0; }
+.today-layout-toolbar { position: fixed; right: max(1.5rem, env(safe-area-inset-right)); bottom: max(2.5rem, env(safe-area-inset-bottom)); z-index: 40; display: grid; justify-items: end; gap: .5rem; max-width: calc(100vw - 2rem); padding: .4rem; border-radius: 14px; box-shadow: var(--shadow-soft); }
+.today-layout-toolbar button { background: var(--color-surface-elevated) !important;  }
+.today-layout-help { margin: .5rem 0 .75rem; color: var(--color-text-light); font-size: .78rem; }
+.today-layout-actions { display: flex; gap: .5rem; }
+.today-layout-actions button, .today-block-controls button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 36px; padding: .4rem .7rem; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border-soft); border-radius: 10px; font-size: .75rem; font-weight: 700; }
+.today-layout-actions button:hover:not(:disabled), .today-block-controls button:hover:not(:disabled) { border-color: var(--color-primary-border); background: var(--color-primary-soft); }
+.today-layout-actions .today-layout-save { background: var(--color-primary); border-color: var(--color-primary-border); }
+.today-layout-actions .today-layout-save:hover:not(:disabled) { background: var(--color-primary); filter: brightness(1.1); }
+.today-layout-actions button:disabled, .today-block-controls button:disabled { opacity: .45; cursor: default; }
+.today-block { break-inside: avoid; margin: 0 0 .75rem; border-radius: 20px; }
+.today-block-column-start { break-before: column; }
+.today-grid-editing .today-block { padding: .6rem; border: 1px dashed var(--color-primary-border); background: var(--color-primary-soft); }
+.today-block-controls { display: flex; align-items: center; gap: .4rem; }
+.today-block-controls > span { flex: 1; color: var(--color-text); font-size: .78rem; font-weight: 700; }
+.today-block-controls button { width: 36px; padding: .4rem; }
+.today-block-controls .today-block-drag-handle { cursor: grab; }
+.today-block-controls .today-block-drag-handle:active { cursor: grabbing; }
+.today-grid-editing .today-block-dragging { opacity: .5; }
+.today-grid-editing .today-block-drop-target { outline: 3px solid var(--color-highlight); outline-offset: 3px; }
+.today-layout-error { max-width: 22rem; margin: .25rem .3rem; color: var(--color-text); font-size: .85rem; }
 .today-column > .card, .today-feature-card { margin: 0; border-color: var(--color-border-soft); border-radius: 20px; background: var(--color-surface); box-shadow: var(--shadow-soft); }
 .today-column > .todo-card { text-align: left; }
 .today-column > .todo-card { overflow: hidden; }
@@ -120,7 +141,15 @@
 .today-mood-options button:hover, .today-mood-options button[aria-pressed="true"] { color: var(--color-text); background: var(--color-primary-soft); border-color: var(--color-primary-border); }
 .today-text-link { margin-top: .65rem; display: inline-flex; align-items: center; gap: .4rem; padding: 0; color: var(--color-highlight); background: none; border: 0; font-size: .78rem; font-weight: 700; }
 .today-page :focus-visible { outline: 3px solid var(--color-highlight); outline-offset: 3px; }
-@media (max-width: 900px) { .today-grid { grid-template-columns: 1fr; } }
+@media (max-width: 900px) {
+  .today-grid { column-count: 1; }
+  .today-block-column-start { break-before: auto; }
+}
+@media (pointer: coarse), (max-width: 900px) {
+  .today-block-controls .today-block-drag-handle, .today-drag-help { display: none; }
+  .today-block-controls button { width: 44px; min-height: 44px; }
+  .today-layout-actions button { min-height: 44px; }
+}
 @media (max-width: 575px) { .weekly-intention { align-items: flex-start; flex-direction: column; gap: .6rem; } }
 @media (max-width: 600px) {
   .page-heading.today-heading { align-items: flex-start; flex-direction: column; }

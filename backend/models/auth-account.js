@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { HOME_BLOCKS, isValidHomeBlockOrder } = require('../lib/home-layout');
 
 function isValidStoredToken(value) {
   return value === null ||
@@ -75,6 +76,11 @@ const AuthAccountSchema = new mongoose.Schema({
   modulePreferencesVersion: { 
     type: Number, 
     default: 0 
+  },
+  homeBlockOrder: {
+    type: [{ type: String, enum: HOME_BLOCKS }],
+    default: () => [...HOME_BLOCKS],
+    validate: { validator: isValidHomeBlockOrder, message: 'Invalid homepage block order' }
   },
   enabledModules: {
     type: [{

@@ -248,6 +248,8 @@ function AppContent() {
               <Homepage
                 userId={user?.id}
                 weeklyIntention={user?.weeklyIntention}
+                homeBlockOrder={user?.homeBlockOrder}
+                onLayoutSaved={checkAuthStatus}
                 enabledModuleCount={enabledModules.filter((moduleId) => OPTIONAL_MODULES.some((module) => module.id === moduleId)).length}
                 routinesEnabled={enabledModuleSet.has('recurring-routines')}
                 mealsEnabled={enabledModuleSet.has('meal-planner')}

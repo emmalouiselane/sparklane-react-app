@@ -3,6 +3,7 @@ const AuthAccount = require('../models/auth-account');
 const { encryptToken, tokenIdentifiers } = require('../lib/token-crypto');
 const { requireAuth, requireTrustedOrigin, sanitizeUser } = require('../middleware/auth');
 const { createAuthorizationRequest, exchangeAndVerify } = require('../lib/google-oauth');
+const { isValidHomeBlockOrder } = require('../lib/home-layout');
 
 const router = express.Router();
 const REQUIRED_MODULES = ['home', 'my-week'];
@@ -116,10 +117,10 @@ router.get('/user', requireAuth, (req, res) => res.json({ user: sanitizeUser(req
 
 router.patch('/preferences', requireAuth, requireTrustedOrigin, async (req, res) => {
   try {
-    const { theme, enabledModules, weeklyIntention } = req.body;
+    const { theme, enabledModules, weeklyIntention, homeBlockOrder } = req.body;
     const allowedModules = new Set(['home', 'my-week', 'wellness', 'recurring-routines', 'monthly-budget', 'meal-planner', 'time-logs']);
 
-    if (theme === undefined && enabledModules === undefined && weeklyIntention === undefined) {
+    if (theme === undefined && enabledModules === undefined && weeklyIntention === undefined && homeBlockOrder === undefined) {
       return res.status(400).json({ error: 'At least one preference is required' });
     }
 
@@ -129,6 +130,10 @@ router.patch('/preferences', requireAuth, requireTrustedOrigin, async (req, res)
 
     if (weeklyIntention !== undefined && (typeof weeklyIntention !== 'string' || weeklyIntention.length > 160)) {
       return res.status(400).json({ error: 'Weekly intention must be text of 160 characters or fewer' });
+    }
+
+    if (homeBlockOrder !== undefined && !isValidHomeBlockOrder(homeBlockOrder)) {
+      return res.status(400).json({ error: 'Homepage block order must include each block exactly once' });
     }
 
     if (enabledModules !== undefined && (
@@ -149,6 +154,7 @@ router.patch('/preferences', requireAuth, requireTrustedOrigin, async (req, res)
     }
 
     if (weeklyIntention !== undefined) req.user.weeklyIntention = weeklyIntention;
+    if (homeBlockOrder !== undefined) req.user.homeBlockOrder = homeBlockOrder;
 
     await req.user.save();
 

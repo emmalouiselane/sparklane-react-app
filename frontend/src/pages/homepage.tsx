@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 
 import TodoList from '../components/todo-list';
 import RecurringRoutines from '../components/recurring-routines';
+import HomeBlockGrid from '../components/home-block-grid';
 import { apiClient } from '../helpers/auth';
 import { useMealPlan } from '../hooks/use-meal-plan';
 import { getLocalDayBounds, toInputDate } from '../helpers/helper';
@@ -17,6 +18,8 @@ type Mood = 'Very low' | 'Low' | 'Okay' | 'Good' | 'Great';
 interface HomepageProps {
   userId?: string;
   weeklyIntention?: string;
+  homeBlockOrder?: unknown;
+  onLayoutSaved?: () => Promise<void>;
   enabledModuleCount?: number;
   onOpenModuleSettings?: () => void;
   routinesEnabled?: boolean;
@@ -61,7 +64,7 @@ function greetingForHour(hour: number) {
   return 'Good evening';
 }
 
-function Homepage({ userId, weeklyIntention, enabledModuleCount, onOpenModuleSettings, routinesEnabled = false, mealsEnabled = false, onSelectModule }: HomepageProps) {
+function Homepage({ userId, weeklyIntention, homeBlockOrder, onLayoutSaved, enabledModuleCount, onOpenModuleSettings, routinesEnabled = false, mealsEnabled = false, onSelectModule }: HomepageProps) {
   const [now, setNow] = useState(() => new Date());
   const [dateOffset, setDateOffset] = useState(0);
   const todayKey = toInputDate(now);
@@ -133,27 +136,31 @@ function Homepage({ userId, weeklyIntention, enabledModuleCount, onOpenModuleSet
       <img src="/images/pressed-sprig.svg" alt="" aria-hidden="true" className="header-botanical" />
     </section>
 
-    <div className="today-grid">
-      <section className="weekly-intention" aria-label="Weekly intention">
+    <section className="weekly-intention" aria-label="Weekly intention">
         <div>
           <p>{weeklyIntention?.trim() || 'Take things one step at a time.'}</p>
         </div>
-      </section>
-      <div className="today-column"><TodoList pageModuleId="home" includeCalendarEvents showAddButton={false} selectedDate={selectedDateKey} onManageTasks={() => onSelectModule?.('my-week')} />
-        {mealsEnabled && <TodayMealsCard selectedDate={selectedDate} onOpen={() => onSelectModule?.('meal-planner')} />}
-      </div>
-      <div className="today-column">
-        <Card className="today-feature-card wellness-card today-menu-card">
+    </section>
+    <HomeBlockGrid
+      savedOrder={homeBlockOrder}
+      onSaveOrder={async order => {
+        await apiClient.patch('/auth/preferences', { homeBlockOrder: order });
+        await onLayoutSaved?.();
+      }}
+      blocks={{
+        tasks: <TodoList pageModuleId="home" includeCalendarEvents showAddButton={false} selectedDate={selectedDateKey} onManageTasks={() => onSelectModule?.('my-week')} />,
+        meals: mealsEnabled ? <TodayMealsCard selectedDate={selectedDate} onOpen={() => onSelectModule?.('meal-planner')} /> : null,
+        wellness: <Card className="today-feature-card wellness-card today-menu-card">
           <Card.Header><div><Card.Title as="h2">How are you feeling today?</Card.Title><div className="today-menu-subtitle">No right answer. Just notice.</div></div><Button variant="link" className="today-header-link" onClick={() => onSelectModule?.('wellness')}>Open wellness <ArrowRight aria-hidden="true" /></Button></Card.Header>
           <Card.Body>
             <div className="today-mood-options" role="group" aria-label="Choose how you feel today">
               {MOODS.map(option => <button type="button" key={option.label} aria-label={option.label} aria-pressed={mood === option.label} disabled={moodSaving} onClick={() => chooseMood(option.label)}>{option.face}<span>{option.label}</span></button>)}
             </div>
           </Card.Body>
-        </Card>
-        {routinesEnabled && <RecurringRoutines todayOnly onViewHabits={() => onSelectModule?.('recurring-routines')} />}
-      </div>
-    </div>
+        </Card>,
+        habits: routinesEnabled ? <RecurringRoutines todayOnly onViewHabits={() => onSelectModule?.('recurring-routines')} /> : null,
+      }}
+    />
 
     {enabledModuleCount === 0 && <section className="module-guidance" aria-labelledby="module-guidance-title">
       <div><h2 id="module-guidance-title">Choose the modules you want to use</h2><p>All optional modules are currently off. Open Account Settings to see what is available.</p></div>

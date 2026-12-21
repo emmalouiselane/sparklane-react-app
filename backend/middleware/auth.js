@@ -1,3 +1,4 @@
+const { normalizeHomeBlockOrder } = require('../lib/home-layout');
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const REQUIRED_MODULES = ['home', 'my-week'];
 const LEGACY_OPTIONAL_DEFAULTS = ['wellness', 'monthly-budget', 'time-logs', 'meal-planner'];
@@ -49,6 +50,7 @@ function sanitizeUser(user) {
     email: user.emails?.[0]?.value,
     theme: ['dark', 'light', 'cherry-blossom', 'deep-lake', 'misty-lavender', 'desert-dusk'].includes(user.theme) ? user.theme : 'dark',
     weeklyIntention: typeof user.weeklyIntention === 'string' ? user.weeklyIntention : '',
+    homeBlockOrder: normalizeHomeBlockOrder(user.homeBlockOrder),
     enabledModules
   };
 }
