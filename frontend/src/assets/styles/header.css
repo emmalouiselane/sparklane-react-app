@@ -21,6 +21,9 @@
 .header-breadcrumb { gap: .65rem; min-width: 0; color: var(--color-text-light); font-size: .8rem; }
 .header-breadcrumb strong { overflow: hidden; color: var(--color-heading); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .header-breadcrumb > span:nth-child(2) { color: var(--color-highlight); }
+.header-breadcrumb-home { flex: none; padding: .25rem 0; border: 0; border-radius: 4px; background: transparent; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
+.header-breadcrumb-home:hover { color: var(--color-highlight); text-decoration: underline; text-underline-offset: .2em; }
+.header-breadcrumb-home:focus-visible { outline: 2px solid var(--color-highlight); outline-offset: 3px; }
 
 .mobile-menu-btn {
   display: none;

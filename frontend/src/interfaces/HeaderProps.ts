@@ -3,4 +3,5 @@ export interface HeaderProps {
   activeModuleLabel: string;
   isMobileMenuOpen: boolean;
   onOpenMobileMenu: () => void;
+  onGoHome: () => void;
 }

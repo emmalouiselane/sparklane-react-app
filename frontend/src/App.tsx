@@ -240,6 +240,7 @@ function AppContent() {
               : visibleNavItems.find((item) => item.id === safeActiveModule)?.label || 'Today'}
             isMobileMenuOpen={isMobileSidebarOpen}
             onOpenMobileMenu={() => setIsMobileSidebarOpen(true)}
+            onGoHome={() => handleModuleSelect('home')}
           />
 
           <main className="app-main" id="main-content" role="main" aria-label={safeActiveModule === 'account-settings' ? 'Account settings' : visibleNavItems.find((item) => item.id === safeActiveModule)?.label || 'Today'}>

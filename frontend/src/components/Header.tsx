@@ -5,7 +5,7 @@ import { HeaderProps } from '../interfaces/HeaderProps';
 
 import '../assets/styles/header.css';
 
-function Header({ error, activeModuleLabel, isMobileMenuOpen, onOpenMobileMenu }: HeaderProps) {
+function Header({ error, activeModuleLabel, isMobileMenuOpen, onOpenMobileMenu, onGoHome }: HeaderProps) {
   return (
     <header className="app-header" role="banner">
       <div className="header-leading">
@@ -20,7 +20,7 @@ function Header({ error, activeModuleLabel, isMobileMenuOpen, onOpenMobileMenu }
           <List size={20} />
         </button>
         <div className="header-breadcrumb">
-          <span>My planner</span>
+          <button type="button" className="header-breadcrumb-home" onClick={onGoHome}>My planner</button>
           <span aria-hidden="true">/</span>
           <strong>{activeModuleLabel}</strong>
         </div>
