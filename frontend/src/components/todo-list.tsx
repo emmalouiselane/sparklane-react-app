@@ -27,7 +27,7 @@ const TodoList: React.FC<TodoListProps> = ({ heading, eyebrow, subtitle, inlineE
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    date: selectedDate || '',
+    date: '',
     time: '',
     tag: '',
     priority: 'medium' as 'low' | 'medium' | 'high'
@@ -84,12 +84,6 @@ const TodoList: React.FC<TodoListProps> = ({ heading, eyebrow, subtitle, inlineE
     fetchTodos();
   }, [fetchTodos]);
   useRefreshOnPageActivation(pageModuleId, fetchTodos);
-
-  useEffect(() => {
-    if (selectedDate) 
-      setFormData(current => ({ ...current, date: selectedDate }));
-
-  }, [selectedDate]);
 
   const datedTodos = selectedDate ? todos.filter(todo => !todo.date || todo.date === selectedDate) : todos;
   const visibleTodos = showAllTodos || inlineEditing ? datedTodos : datedTodos.slice(0, 5);
@@ -183,7 +177,7 @@ const TodoList: React.FC<TodoListProps> = ({ heading, eyebrow, subtitle, inlineE
     setIsSubmitting(true);
     try {
       await apiClient.post('/api/todos', { ...formData, title: formData.title.trim() });
-      setFormData({ title: '', description: '', date: selectedDate || '', time: '', tag: '', priority: 'medium' });
+      setFormData({ title: '', description: '', date: '', time: '', tag: '', priority: 'medium' });
       toast.success('Task created.');
       fetchTodos();
     } catch (err) {
@@ -304,7 +298,7 @@ const TodoList: React.FC<TodoListProps> = ({ heading, eyebrow, subtitle, inlineE
     setFormData({
       title: '',
       description: '',
-      date: selectedDate || '',
+      date: '',
       time: '',
       tag: '',
       priority: 'medium'
@@ -470,7 +464,13 @@ const TodoList: React.FC<TodoListProps> = ({ heading, eyebrow, subtitle, inlineE
         )}
         {inlineEditing && !loading && !error && <Form className="todo-inline-add" onSubmit={handleInlineAdd}>
           <Form.Control id={`${pageModuleId}-todo-inline-add-title`} name={`${pageModuleId}-new-task-title`} aria-label="New to-do item" type="text" maxLength={120} placeholder="Add a task…" value={formData.title} onChange={event => setFormData(current => ({ ...current, title: event.target.value }))} />
-          <Form.Control id={`${pageModuleId}-todo-inline-add-date`} name={`${pageModuleId}-new-task-date`} aria-label="New task date" className="todo-inline-add-date" type="date" value={formData.date} onChange={event => setFormData(current => ({ ...current, date: event.target.value }))} />
+          <div className="todo-inline-add-date-field">
+            <Form.Label htmlFor={`${pageModuleId}-todo-inline-add-date`}>Date (optional)</Form.Label>
+            <div className="todo-inline-date-control">
+              <Form.Control id={`${pageModuleId}-todo-inline-add-date`} name={`${pageModuleId}-new-task-date`} aria-label="New task date (optional)" className="todo-inline-add-date" type="date" value={formData.date} onChange={event => setFormData(current => ({ ...current, date: event.target.value }))} />
+              {formData.date && <Button type="button" variant="link" className="todo-clear-date" onClick={() => setFormData(current => ({ ...current, date: '' }))}>No date</Button>}
+            </div>
+          </div>
           <Button type="submit" variant="outline-primary" disabled={isSubmitting || !formData.title.trim()}>
             <Plus aria-hidden="true" /> Add
           </Button>
@@ -478,7 +478,7 @@ const TodoList: React.FC<TodoListProps> = ({ heading, eyebrow, subtitle, inlineE
       </Card.Body>
 
       {/* Add/Edit Todo Modal */}
-      <Modal show={showModal} onHide={resetForm} centered>
+      <Modal className="todo-modal" show={showModal} onHide={resetForm} centered>
         <Modal.Header closeButton>
           <Modal.Title>
             {editingTodo ? (
@@ -506,6 +506,14 @@ const TodoList: React.FC<TodoListProps> = ({ heading, eyebrow, subtitle, inlineE
                 placeholder="Enter task title"
                 required
               />
+            </Form.Group>
+
+            <Form.Group className="mb-3" controlId={`${pageModuleId}-todo-modal-date`}>
+              <Form.Label>Date (optional)</Form.Label>
+              <div className="todo-inline-date-control">
+                <Form.Control type="date" name="date" value={formData.date} onChange={handleInputChange} />
+                {formData.date && <Button type="button" variant="link" className="todo-clear-date" onClick={() => setFormData(current => ({ ...current, date: '' }))}>No date</Button>}
+              </div>
             </Form.Group>
 
             <Form.Group className="mb-3">

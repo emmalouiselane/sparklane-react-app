@@ -206,10 +206,19 @@
 .todo-inline-edit .todo-inline-add .todo-inline-add-time { max-width: 7rem; }
 .todo-inline-edit .todo-inline-add .todo-inline-add-date { max-width: 9rem; }
 .todo-inline-edit .todo-inline-add .btn { border-radius: 10px; font-size: .75rem; }
+.todo-inline-edit .todo-inline-add { align-items: flex-end; }
+.todo-inline-add-date-field { flex: 0 1 auto; min-width: 0; }
+.todo-inline-add-date-field .form-label { display: block; margin: 0 0 .25rem; color: var(--color-text-light); font-size: .75rem; }
+.todo-inline-date-control { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.todo-inline-date-control .form-control { flex: 1 1 9rem; min-width: 0; }
+.todo-clear-date { flex: none; color: var(--color-highlight); white-space: nowrap; }
+.todo-clear-date:hover { color: var(--color-accent-highlight); }
 
 @media (max-width: 600px) {
-  .todo-inline-edit .todo-content { align-items: flex-start; gap: .35rem; }
-  .todo-inline-edit .todo-inline-priority { width: 78px; margin-top: 3px; }
+  .todo-inline-edit .todo-content { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem; }
+  .todo-inline-edit .todo-left { grid-column: 1 / -1; width: 100%; }
+  .todo-inline-edit .todo-inline-priority { margin-top: 0; }
+  .todo-inline-edit .todo-actions { justify-self: end; }
   .todo-inline-edit .todo-inline-add { flex-wrap: wrap; }
   .todo-inline-edit .todo-inline-add > .form-control:first-child { flex-basis: 100%; }
 }
@@ -218,6 +227,11 @@
   .todo-inline-edit .todo-header { flex-direction: row; align-items: center; }
   .todo-inline-edit .todo-header-actions { width: auto; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 0; }
   .todo-inline-edit .clear-completed-btn { width: auto; min-height: 0; margin: 0; padding: 0; color: var(--color-highlight); background: transparent; border: 0; border-radius: 0; font-size: .75rem; font-weight: 600; line-height: normal; text-align: right; text-transform: none; opacity: 1; }
+}
+
+/* Allow room for mobile input text sized by the shared theme styles. */
+@media (max-width: 991.98px), (pointer: coarse) {
+  .todo-inline-edit .todo-inline-priority { width: 108px; }
 }
 
 /* Mobile view - stack columns */

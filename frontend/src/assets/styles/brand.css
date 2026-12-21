@@ -329,3 +329,17 @@ a { text-underline-offset: 0.14em; }
 .btn-close { filter: invert(1) grayscale(1) brightness(2); }
 :root[data-theme='light'] .btn-close,
 :root[data-theme='cherry-blossom'] .btn-close { filter: none; }
+
+/* Keep editable fields readable on mobile without disabling browser zoom. */
+@media (max-width: 991.98px), (pointer: coarse) {
+  input:not(
+    [type='checkbox'], [type='radio'], [type='range'], [type='color'],
+    [type='file'], [type='hidden'], [type='button'], [type='submit'],
+    [type='reset'], [type='image']
+  ),
+  textarea,
+  select {
+    /* This shared floor must take precedence over compact component styles. */
+    font-size: max(16px, 1rem) !important;
+  }
+}
