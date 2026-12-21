@@ -122,7 +122,9 @@ npm start
 4. Use the forms to add new users and posts
 5. Budgets, to-dos, time logs, routines, meal plans, and account preferences are stored in MongoDB under the authenticated user's Google ID (account preferences live on their account record). Calendar events are stored in their Google Calendar. Data survives application restarts; protect the database and configure backups in your hosting environment.
 
-Recurring budget splits use MongoDB transactions and require a replica set or sharded deployment (including MongoDB Atlas). For local development, configure a replica set; an unsupported transaction returns an error without saving either half.
+Recurring budget amount updates, including "This and Future", are saved atomically within the existing payment document and work with standalone MongoDB, including Railway deployments. Earlier amounts, recurrence dates and paid status are preserved; individual occurrence overrides still apply. Existing payments need no migration. Deploy both the backend and frontend together so the budget displays the new effective-dated amounts.
+
+Payment paid status and habit check-ins use atomic updates. Manual task ordering is saved as one document per user; existing per-task positions remain readable until the next reorder, so no migration is required. Removing future payments also removes their obsolete amount changes and individual overrides.
 
 ## Contributing
 
@@ -198,6 +200,10 @@ headers. Do not expose a shorter direct path to clients. See
 Run backend checks with `cd backend && npm test`. To also run the MongoDB
 concurrency/reset integration test, set `RATE_LIMIT_TEST_MONGODB_URI` to a test
 MongoDB server. The test creates and removes its own uniquely named database.
+
+Set `SAVE_LOGIC_TEST_MONGODB_URI` to a test MongoDB server to run the optional
+payment, habit and task-order concurrency integration test. It also uses and
+removes its own isolated database and works with standalone MongoDB.
 
 ## License
 

@@ -42,6 +42,24 @@ const budgetPaymentSchema = new mongoose.Schema({
     type: [String],
     default: []
   },
+  // Each entry changes the recurring amount from its date onward.
+  amountChanges: {
+    type: [
+      {
+        date: {
+          type: String,
+          required: true,
+          trim: true
+        },
+        amount: {
+          type: Number,
+          required: true,
+          min: 0
+        }
+      }
+    ],
+    default: []
+  },
   amountOverrides: {
     type: [
       {

@@ -1,5 +1,6 @@
 const express = require('express');
 const Todo = require('../models/Todo');
+const TodoOrder = require('../models/todo-order');
 const { getAppUserId, requireAuth, requireTrustedOrigin } = require('../middleware/auth');
 
 const router = express.Router();
@@ -11,8 +12,19 @@ router.use(requireTrustedOrigin);
 router.get('/', async (req, res) => {
   try {
     const userId = getAppUserId(req.user);
-    const userTodos = await Todo.find({ userId }).sort({ completed: 1, priority: 1, createdAt: -1 });
-    res.json({ todos: userTodos });
+    const [userTodos, order] = await Promise.all([
+      Todo.find({ userId }).sort({ completed: 1, priority: 1, createdAt: -1 }),
+      TodoOrder.findById(userId)
+    ]);
+    const positions = new Map((order?.todoIds || []).map((id, index) => [id, index]));
+    const todos = userTodos.map(todo => {
+      const item = todo.toObject();
+      // Existing per-task positions remain the fallback until the first reorder.
+      if (order) item.sortOrder = positions.get(String(todo._id)) ?? null;
+      return item;
+    });
+    if (order) todos.sort((a, b) => (a.sortOrder ?? Infinity) - (b.sortOrder ?? Infinity));
+    res.json({ todos });
   } catch (error) {
     console.error('Error fetching todos:', error);
     res.status(500).json({ error: 'Failed to fetch todos' });
@@ -64,9 +76,19 @@ router.patch('/reorder', async (req, res) => {
       return res.status(400).json({ error: 'The ordered task list does not match your tasks.' });
     }
 
-    await Todo.bulkWrite(todoIds.map((id, sortOrder) => ({
-      updateOne: { filter: { _id: id, userId }, update: { $set: { sortOrder } } }
-    })));
+    // No multi-document writes or transactions: either the whole order is
+    // replaced, or the previous order remains intact. New/deleted tasks need
+    // no second write; reads ignore removed IDs and append unordered tasks.
+    const saveOrder = () => TodoOrder.findOneAndUpdate(
+      { _id: userId }, { $set: { todoIds } }, { upsert: true, new: true, runValidators: true }
+    );
+    try {
+      await saveOrder();
+    } catch (error) {
+      if (error.code !== 11000) throw error;
+      // Two devices may save their first order concurrently.
+      await saveOrder();
+    }
     res.json({ message: 'Task order saved.' });
   } catch (error) {
     console.error('Error saving todo order:', error);

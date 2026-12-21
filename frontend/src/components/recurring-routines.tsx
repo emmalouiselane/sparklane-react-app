@@ -96,13 +96,16 @@ export default function RecurringRoutines({ todayOnly = false, onViewHabits }: P
     setBusy(current => ({ ...current, [key]: true }));
     try {
       const response = await apiClient.patch(`/api/habits/${habit._id}/days/${dayIndex}`, { completed, dateKey: weekKeys[dayIndex] });
-      setHabits(current => current.map(item => item._id === habit._id ? {
-        ...item,
-        days: Array.isArray(response.data.habit.checkInDates)
-          ? weekKeys.map(dateKey => response.data.habit.checkInDates.includes(dateKey))
-          : response.data.habit.days,
-        checkInDates: response.data.habit.checkInDates
-      } : item));
+      setHabits(current => current.map(item => {
+        if (item._id !== habit._id) return item;
+        // Responses for different days may arrive in reverse order. Merge only
+        // this request's date so an older response cannot undo another save.
+        const checkIns = new Set(item.checkInDates ?? response.data.habit.checkInDates ?? []);
+        if (completed) checkIns.add(weekKeys[dayIndex]);
+        else checkIns.delete(weekKeys[dayIndex]);
+        const checkInDates = Array.from(checkIns).sort();
+        return { ...item, checkInDates, days: weekKeys.map(dateKey => checkIns.has(dateKey)) };
+      }));
     } catch {
       toast.error('Unable to update this check-in. Please try again.');
     } finally {

@@ -1,5 +1,4 @@
 const express = require('express');
-const mongoose = require('mongoose');
 const BudgetPayment = require('../models/budget-payment');
 const BudgetSettings = require('../models/budget-settings');
 const { getAppUserId, requireAuth, requireTrustedOrigin } = require('../middleware/auth');
@@ -46,14 +45,25 @@ function isValidBudgetDate(value) {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 }
 
-function normalizeAmountOverrides(payment) {
-  if (!Array.isArray(payment.amountOverrides)) {
+function normalizeDatedAmounts(entries) {
+  if (!Array.isArray(entries)) {
     return [];
   }
 
-  return payment.amountOverrides
-    .filter((override) => isValidBudgetDate(override?.date) && typeof override?.amount === 'number')
+  return entries
+    .filter((entry) => isValidBudgetDate(entry?.date) && Number.isFinite(entry?.amount))
+    .map(({ date, amount }) => ({ date, amount }))
     .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function isRecurringOccurrence(payment, date) {
+  if (date < payment.startDate || (payment.endDate && date > payment.endDate)) {
+    return false;
+  }
+
+  const occurrence = parseBudgetDate(date);
+  const anchorDay = parseBudgetDate(payment.startDate).getDate();
+  return toBudgetDate(addMonthsKeepingDay(occurrence, 0, anchorDay)) === date;
 }
 
 router.use(requireAuth);
@@ -187,6 +197,10 @@ router.patch('/payments/:id/recurring-end', async (req, res) => {
       return res.status(400).json({ error: 'Only recurring payments can be trimmed' });
     }
 
+    if (!isRecurringOccurrence(payment, fromDate)) {
+      return res.status(400).json({ error: 'Occurrence date does not match this recurring payment' });
+    }
+
     const previousOccurrenceDate = getPreviousRecurringOccurrenceDate(payment.startDate, fromDate);
 
     if (!previousOccurrenceDate) {
@@ -201,6 +215,10 @@ router.patch('/payments/:id/recurring-end', async (req, res) => {
     payment.paidDates = (Array.isArray(payment.paidDates) ? payment.paidDates : []).filter(
       (paidDate) => paidDate <= previousOccurrenceDate
     );
+    payment.amountChanges = normalizeDatedAmounts(payment.amountChanges)
+      .filter((change) => change.date <= previousOccurrenceDate);
+    payment.amountOverrides = normalizeDatedAmounts(payment.amountOverrides)
+      .filter((override) => override.date <= previousOccurrenceDate);
 
     const updatedPayment = await payment.save();
 
@@ -210,6 +228,9 @@ router.patch('/payments/:id/recurring-end', async (req, res) => {
       payment: updatedPayment
     });
   } catch (error) {
+    if (error.name === 'VersionError') {
+      return res.status(409).json({ error: 'This payment changed while saving. Refresh and try again.' });
+    }
     console.error('Error trimming recurring payment:', error);
     res.status(500).json({ error: 'Failed to update recurring payment' });
   }
@@ -238,12 +259,28 @@ router.patch('/payments/:id/paid', async (req, res) => {
       return res.status(400).json({ error: 'Occurrence date does not match this payment' });
     }
 
-    const currentPaidDates = Array.isArray(payment.paidDates) ? payment.paidDates : [];
-    payment.paidDates = paid
-      ? Array.from(new Set([...currentPaidDates, date]))
-      : currentPaidDates.filter((paidDate) => paidDate !== date);
+    if (payment.kind === 'recurring' && (!payment.startDate || !isRecurringOccurrence(payment, date))) {
+      return res.status(400).json({ error: 'Occurrence date does not match this recurring payment' });
+    }
 
-    const updatedPayment = await payment.save();
+    const updatedPayment = await BudgetPayment.findOneAndUpdate(
+      {
+        _id: req.params.id, userId, kind: payment.kind,
+        ...(payment.kind === 'single'
+          ? { date }
+          : { startDate: payment.startDate, endDate: payment.endDate ?? null })
+      },
+      {
+        [paid ? '$addToSet' : '$pull']: { paidDates: date },
+        // Invalidate stale document saves that could otherwise restore an old
+        // paid-date array when trimming the series.
+        $inc: { __v: 1 }
+      },
+      { new: true, runValidators: true }
+    );
+    if (!updatedPayment) {
+      return res.status(409).json({ error: 'This payment changed while saving. Refresh and try again.' });
+    }
 
     res.json({
       message: paid ? 'Payment marked as paid' : 'Payment marked as unpaid',
@@ -295,6 +332,7 @@ router.patch('/payments/:id', async (req, res) => {
     if (scope === 'all') {
       payment.amount = amount;
       payment.amountOverrides = [];
+      payment.amountChanges = [];
       const updatedPayment = await payment.save();
 
       return res.json({
@@ -303,8 +341,12 @@ router.patch('/payments/:id', async (req, res) => {
       });
     }
 
+    if (!isRecurringOccurrence(payment, date)) {
+      return res.status(400).json({ error: 'Occurrence date does not match this recurring payment' });
+    }
+
     if (scope === 'single-instance') {
-      const existingOverrides = normalizeAmountOverrides(payment).filter((override) => override.date !== date);
+      const existingOverrides = normalizeDatedAmounts(payment.amountOverrides).filter((override) => override.date !== date);
       payment.amountOverrides = [...existingOverrides, { date, amount }];
 
       const updatedPayment = await payment.save();
@@ -315,80 +357,27 @@ router.patch('/payments/:id', async (req, res) => {
       });
     }
 
-    const previousOccurrenceDate = getPreviousRecurringOccurrenceDate(payment.startDate, date);
-    const originalEndDate = payment.endDate;
+    // Store effective-dated amounts in the same document so a single atomic
+    // save works on standalone MongoDB without splitting or truncating the series.
+    payment.amountChanges = [
+      ...normalizeDatedAmounts(payment.amountChanges).filter((change) => change.date < date),
+      { date, amount }
+    ];
+    // The selected occurrence takes the new amount; retain explicit edits to
+    // other individual occurrences, including ones later in the series.
+    payment.amountOverrides = normalizeDatedAmounts(payment.amountOverrides)
+      .filter((override) => override.date !== date);
 
-    if (!previousOccurrenceDate) {
-      payment.startDate = date;
-      payment.amount = amount;
-      payment.amountOverrides = normalizeAmountOverrides(payment)
-        .filter((override) => override.date >= date)
-        .map((override) => ({
-          date: override.date,
-          amount: override.amount
-        }));
-
-      const updatedPayment = await payment.save();
-
-      return res.json({
-        message: 'Recurring payment updated successfully',
-        payment: updatedPayment,
-        createdPayment: null,
-        deletedOriginal: false
-      });
-    }
-
-    const existingOverrides = normalizeAmountOverrides(payment);
-    const carriedOverrides = existingOverrides
-      .filter((override) => override.date >= date)
-      .map((override) => ({
-        date: override.date,
-        amount: override.date === date ? amount : override.amount
-      }));
-
-    if (!carriedOverrides.some((override) => override.date === date)) {
-      carriedOverrides.unshift({ date, amount });
-    }
-
-    const futurePaidDates = (Array.isArray(payment.paidDates) ? payment.paidDates : []).filter((paidDate) => paidDate >= date);
-
-    payment.endDate = previousOccurrenceDate;
-    payment.paidDates = (Array.isArray(payment.paidDates) ? payment.paidDates : []).filter(
-      (paidDate) => paidDate <= previousOccurrenceDate
-    );
-    payment.amountOverrides = existingOverrides
-      .filter((override) => override.date <= previousOccurrenceDate)
-      .map((override) => ({
-        date: override.date,
-        amount: override.amount
-      }));
-
-    const newPayment = new BudgetPayment({
-      userId,
-      title: payment.title,
-      amount,
-      type: payment.type,
-      kind: payment.kind,
-      startDate: date,
-      endDate: originalEndDate && originalEndDate >= date ? originalEndDate : undefined,
-      paidDates: futurePaidDates,
-      amountOverrides: carriedOverrides
-    });
-
-    // Either both halves of the split persist, or neither does. A failed write
-    // must not truncate the original and lose its future occurrences.
-    let updatedPayment, createdPayment;
-    await mongoose.connection.transaction(async (session) => {
-      updatedPayment = await payment.save({ session });
-      createdPayment = await newPayment.save({ session });
-    });
+    const updatedPayment = await payment.save();
 
     res.json({
       message: 'Recurring payment updated successfully',
-      payment: updatedPayment,
-      createdPayment
+      payment: updatedPayment
     });
   } catch (error) {
+    if (error.name === 'VersionError') {
+      return res.status(409).json({ error: 'This payment changed while saving. Refresh and try again.' });
+    }
     console.error('Error updating budget payment:', error);
     res.status(500).json({ error: 'Failed to update payment' });
   }

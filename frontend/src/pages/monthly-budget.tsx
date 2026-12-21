@@ -3,6 +3,7 @@ import { CheckLg, ChevronLeft, ChevronRight, Eye, EyeSlash, PiggyBank, PencilSqu
 import toast from 'react-hot-toast';
 
 import { apiClient } from '../helpers/auth';
+import { getRecurringPaymentAmount } from '../helpers/budget-payments';
 import { useRefreshOnPageActivation } from '../helpers/page-refresh';
 import {
   addDays,
@@ -47,6 +48,7 @@ interface RecurringPayment {
   endDate?: string;
   paidDates: string[];
   amountOverrides: AmountOverride[];
+  amountChanges: AmountOverride[];
 }
 
 type PaymentItem = SinglePayment | RecurringPayment;
@@ -161,16 +163,11 @@ function getVisibleMonthGrid(
 }
 
 function toPaymentOccurrence(payment: PaymentItem, date: string, suffix = ''): PaymentOccurrence {
-  const overrideAmount =
-    payment.kind === 'recurring'
-      ? payment.amountOverrides.find((override) => override.date === date)?.amount
-      : undefined;
-
   return {
     id: `${payment.id}-${date}${suffix}`,
     sourceId: payment.id,
     title: payment.title,
-    amount: overrideAmount ?? payment.amount,
+    amount: payment.kind === 'recurring' ? getRecurringPaymentAmount(payment, date) : payment.amount,
     type: payment.type,
     date,
     kind: payment.kind,
@@ -214,13 +211,14 @@ function normalizePayment(payment: any): PaymentItem | null {
       title: payment.title,
       amount: payment.amount,
       type: payment.type,
-        kind: 'recurring',
-        startDate: payment.startDate,
-        endDate: payment.endDate,
-        paidDates: Array.isArray(payment.paidDates) ? payment.paidDates : [],
-        amountOverrides: Array.isArray(payment.amountOverrides) ? payment.amountOverrides : []
-      };
-    }
+      kind: 'recurring',
+      startDate: payment.startDate,
+      endDate: payment.endDate,
+      paidDates: Array.isArray(payment.paidDates) ? payment.paidDates : [],
+      amountOverrides: Array.isArray(payment.amountOverrides) ? payment.amountOverrides : [],
+      amountChanges: Array.isArray(payment.amountChanges) ? payment.amountChanges : []
+    };
+  }
 
   if (payment && (payment.kind === 'single' || 'date' in payment)) {
     return {
@@ -252,7 +250,8 @@ function MonthlyBudgetPage() {
   const [singleDate, setSingleDate] = useState(toInputDate(new Date()));
   const [recurringStartDate, setRecurringStartDate] = useState(toInputDate(new Date()));
   const [type, setType] = useState<PaymentType>('expense');
-  const [updatingOccurrenceId, setUpdatingOccurrenceId] = useState<string | null>(null);
+  const [updatingOccurrenceIds, setUpdatingOccurrenceIds] = useState<Record<string, boolean>>({});
+  const paidUpdatesInFlight = useRef(new Set<string>());
   const [expandedMobileDay, setExpandedMobileDay] = useState<string | null>(null);
   const [recurringDeleteTarget, setRecurringDeleteTarget] = useState<PaymentOccurrence | null>(null);
   const [isRecurringDeleteSubmitting, setIsRecurringDeleteSubmitting] = useState(false);
@@ -556,15 +555,14 @@ function MonthlyBudgetPage() {
           setPayments((current) => current.filter((payment) => payment.id !== recurringDeleteTarget.sourceId));
           toast.success('Recurring payment removed completely.');
         } else {
-          const updatedPayment = response.data.payment;
+          const updatedPayment = normalizePayment(response.data.payment);
+          if (!updatedPayment || updatedPayment.kind !== 'recurring') {
+            throw new Error('Failed to parse updated payment.');
+          }
           setPayments((current) =>
             current.map((payment) =>
               payment.id === recurringDeleteTarget.sourceId && payment.kind === 'recurring'
-                ? {
-                    ...payment,
-                    endDate: updatedPayment.endDate,
-                    paidDates: Array.isArray(updatedPayment.paidDates) ? updatedPayment.paidDates : []
-                  }
+                ? updatedPayment
                 : payment
             )
           );
@@ -584,25 +582,26 @@ function MonthlyBudgetPage() {
   };
 
   const handleToggleOccurrencePaid = async (payment: PaymentOccurrence) => {
+    if (paidUpdatesInFlight.current.has(payment.id)) return;
+    paidUpdatesInFlight.current.add(payment.id);
+    setUpdatingOccurrenceIds(current => ({ ...current, [payment.id]: true }));
     try {
-      setUpdatingOccurrenceId(payment.id);
-
-      const response = await apiClient.patch(`/api/budget/payments/${payment.sourceId}/paid`, {
+      await apiClient.patch(`/api/budget/payments/${payment.sourceId}/paid`, {
         date: payment.date,
         paid: !payment.isPaid
       });
 
-      const updatedPayment = response.data.payment;
-
       setPayments((current) =>
-        current.map((existingPayment) =>
-          existingPayment.id === payment.sourceId
-            ? {
-                ...existingPayment,
-                paidDates: Array.isArray(updatedPayment.paidDates) ? updatedPayment.paidDates : []
-              }
-            : existingPayment
-        )
+        current.map((existingPayment) => {
+          if (existingPayment.id !== payment.sourceId) return existingPayment;
+          if (existingPayment.kind === 'recurring' && existingPayment.endDate && payment.date > existingPayment.endDate) {
+            return existingPayment;
+          }
+          const paidDates = new Set(existingPayment.paidDates);
+          if (!payment.isPaid) paidDates.add(payment.date);
+          else paidDates.delete(payment.date);
+          return { ...existingPayment, paidDates: Array.from(paidDates) };
+        })
       );
 
       toast.success(
@@ -614,7 +613,12 @@ function MonthlyBudgetPage() {
       console.error('Failed to update paid status', requestError);
       toast.error(requestError.response?.data?.error || 'Failed to update paid status.');
     } finally {
-      setUpdatingOccurrenceId(null);
+      paidUpdatesInFlight.current.delete(payment.id);
+      setUpdatingOccurrenceIds(current => {
+        const next = { ...current };
+        delete next[payment.id];
+        return next;
+      });
     }
   };
 
@@ -641,23 +645,14 @@ function MonthlyBudgetPage() {
         date: editTarget.date
       });
       const updatedPayment = normalizePayment(response.data.payment);
-      const createdPayment = normalizePayment(response.data.createdPayment);
 
       if (!updatedPayment) {
         throw new Error('Failed to parse updated payment.');
       }
 
-      setPayments((current) => {
-        const nextPayments = current.map((payment) =>
-          payment.id === editTarget.sourceId ? updatedPayment : payment
-        );
-
-        if (createdPayment) {
-          return [createdPayment, ...nextPayments];
-        }
-
-        return nextPayments;
-      });
+      setPayments((current) => current.map((payment) =>
+        payment.id === editTarget.sourceId ? updatedPayment : payment
+      ));
       toast.success(`${editTarget.title} amount updated.`);
       setEditTarget(null);
       setEditAmount('');
@@ -949,16 +944,16 @@ function MonthlyBudgetPage() {
                         type="button"
                         className={payment.isPaid ? 'secondary-action-btn payment-status-btn unpaid' : 'payment-status-btn paid'}
                         onClick={() => handleToggleOccurrencePaid(payment)}
-                        disabled={updatingOccurrenceId === payment.id}
+                        disabled={!!updatingOccurrenceIds[payment.id]}
                         aria-label={
-                          updatingOccurrenceId === payment.id
+                          updatingOccurrenceIds[payment.id]
                             ? `Saving ${payment.title}`
                             : payment.isPaid
                               ? `Mark ${payment.title} as unpaid`
                               : `Mark ${payment.title} as paid`
                         }
                       >
-                        {updatingOccurrenceId === payment.id
+                        {updatingOccurrenceIds[payment.id]
                           ? 'Saving...'
                           : payment.isPaid
                             ? <QuestionLg size={14} />

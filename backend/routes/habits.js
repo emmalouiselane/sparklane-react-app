@@ -68,19 +68,26 @@ router.patch('/:id/days/:dayIndex', async (req, res) => {
     return res.status(400).json({ error: 'Invalid habit check-in.' });
   }
   try {
-    const habit = await Habit.findOne({ _id: req.params.id, userId: getAppUserId(req.user) });
+    // Derive both fields from the current database value in one atomic update,
+    // preserving check-ins saved concurrently for other days.
+    const habit = await Habit.findOneAndUpdate(
+      { _id: req.params.id, userId: getAppUserId(req.user) },
+      [
+        { $set: {
+          checkInDates: { [req.body.completed ? '$setUnion' : '$setDifference']: [
+            { $ifNull: ['$checkInDates', []] }, [req.body.dateKey]
+          ] },
+          __v: { $add: [{ $ifNull: ['$__v', 0] }, 1] }
+        } },
+        { $set: { days: { $map: {
+          input: weekDateKeys(date), as: 'day', in: { $in: ['$$day', '$checkInDates'] }
+        } } } }
+      ],
+      { new: true }
+    );
     if (!habit) 
       return res.status(404).json({ error: 'Habit not found.' });
     
-    const checkIns = new Set(Array.isArray(habit.checkInDates) ? habit.checkInDates : []);
-    if (req.body.completed) 
-      checkIns.add(req.body.dateKey);
-    else 
-      checkIns.delete(req.body.dateKey);
-    
-    habit.checkInDates = Array.from(checkIns).sort();
-    habit.days = weekDateKeys(date).map(dateKey => checkIns.has(dateKey));
-    await habit.save();
     res.json({ habit: { _id: habit._id, name: habit.name, days: habit.days, checkInDates: habit.checkInDates } });
   } catch (error) {
     console.error('Error updating habit check-in:', error);
