@@ -114,7 +114,7 @@ function TimeLogsPage() {
 
     const parsedDuration = Number(durationHours);
 
-    if (!title.trim() || Number.isNaN(parsedDuration) || parsedDuration <= 0) {
+    if (!title.trim() || !Number.isFinite(parsedDuration) || parsedDuration < 0.01) {
       setError('Please enter a valid activity and duration.');
       return;
     }
@@ -200,8 +200,8 @@ function TimeLogsPage() {
             id="time-log-hours"
             type="number"
             inputMode="decimal"
-            min="0.1"
-            step="0.1"
+            min="0.01"
+            step="0.01"
             placeholder="Hours"
             value={durationHours}
             onChange={(event) => setDurationHours(event.target.value)}

@@ -56,7 +56,7 @@ export function formatWeekdayLabel(date) {
 }
 
 export function formatHours(hours) {
-  return `${hours}h`;
+  return `${new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2, useGrouping: false }).format(hours)}h`;
 }
 
 export function monthLabel(year, month) {

@@ -26,8 +26,8 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: 'Title is required' });
     }
 
-    if (typeof durationHours !== 'number' || Number.isNaN(durationHours) || durationHours <= 0) {
-      return res.status(400).json({ error: 'Duration must be a positive number' });
+    if (!Number.isFinite(durationHours) || durationHours < 0.01) {
+      return res.status(400).json({ error: 'Duration must be a number of at least 0.01 hours' });
     }
 
     if (!date || typeof date !== 'string') {
