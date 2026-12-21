@@ -32,7 +32,7 @@ class MongoRateLimitStore {
     } }];
     const increment = () => this.model.findOneAndUpdate(
       { _id: this.bucketId(key) }, update,
-      { upsert: true, new: true, setDefaultsOnInsert: false, maxTimeMS: 2000 }
+      { upsert: true, new: true, updatePipeline: true, setDefaultsOnInsert: false, maxTimeMS: 2000 }
     ).lean();
 
     try {

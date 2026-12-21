@@ -64,6 +64,7 @@ test('habit check-ins are scoped, validated and update dates and weekly flags in
   t.mock.method(Habit, 'findOneAndUpdate', async (filter, update, options) => {
     assert.equal(filter.userId, 'owner');
     assert.equal(options.new, true);
+    assert.equal(options.updatePipeline, true);
     operations.push(update);
     return { _id: filter._id, name: 'Walk', days: [true, false, false, false, false, false, false], checkInDates: ['2026-12-21'] };
   });

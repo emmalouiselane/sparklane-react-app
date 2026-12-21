@@ -83,7 +83,7 @@ router.patch('/:id/days/:dayIndex', async (req, res) => {
           input: weekDateKeys(date), as: 'day', in: { $in: ['$$day', '$checkInDates'] }
         } } } }
       ],
-      { new: true }
+      { new: true, updatePipeline: true }
     );
     if (!habit) 
       return res.status(404).json({ error: 'Habit not found.' });
