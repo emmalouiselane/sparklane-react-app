@@ -1,8 +1,19 @@
 .pmos-guide {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   min-width: 0;
+  width: 100%;
   line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.pmos-guide > *,
+.pmos-guide .tab-content,
+.pmos-guide .tab-pane,
+.pmos-guide-card {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .pmos-guide h1,
@@ -12,6 +23,7 @@
 
 .pmos-guide > header h1 { font-size: 1.75rem; }
 .pmos-guide h2 { font-size: 1.25rem; }
+.pmos-guide h3 { margin: 8px 0 12px; font-size: 1.1rem; }
 
 .pmos-guide p:last-child,
 .pmos-guide ul:last-child {
@@ -37,6 +49,9 @@
 
 .pmos-guide-tabs > .nav-item {
   display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
   margin: 0;
 }
 
@@ -44,7 +59,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  white-space: nowrap;
+  width: 100%;
+  white-space: normal;
   line-height: 1.5;
   color: var(--color-text-light);
 }
@@ -84,9 +100,19 @@
   outline-offset: 3px;
 }
 
-.pmos-guide-meals {
+.pmos-guide-meals,
+.pmos-guide-research {
   display: grid;
   gap: 16px;
+}
+
+.pmos-guide-supplements { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); align-items: start; gap: 16px; }
+.pmos-guide-citations { margin-top: 12px; font-size: .85rem; color: var(--color-text-light); overflow-wrap: anywhere; }
+.pmos-guide-evidence { display: inline-block; max-width: 100%; padding: 3px 9px; color: var(--color-text); background: var(--color-primary-soft); border: 1px solid var(--color-primary-border); border-radius: 999px; font-size: .75rem; font-weight: 700; }
+.pmos-guide-source-list { padding-left: 1.25rem; overflow-wrap: anywhere; }
+
+@media (max-width: 700px) {
+  .pmos-guide-tabs .nav-link { width: 100%; padding: .65rem .7rem; font-size: .85rem; }
 }
 
 .pmos-guide-card {
