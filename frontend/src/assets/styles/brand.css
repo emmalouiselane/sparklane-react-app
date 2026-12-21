@@ -20,9 +20,9 @@
   --sidebar-brand-filter: none;
   --font-body: 'Montserrat Variable', 'Montserrat', sans-serif;
   --color-background: #101713;
-  --color-text: #e8f0e8;
-  --color-heading: #e8f0e8;
-  --color-text-light: #c1d2c4;
+  --color-text: #fff2c6;
+  --color-heading: #fff2c6;
+  --color-text-light: #e3d6ac;
   --color-primary: #78b58a;
   --primary-foreground: #101713;
   --color-highlight: #8bc79a;
@@ -134,9 +134,9 @@
   color-scheme: dark;
   --sidebar-brand-filter: hue-rotate(80deg) saturate(.85);
   --color-background: #101923;
-  --color-text: #e7eff7;
-  --color-heading: #e7eff7;
-  --color-text-light: #bdcddd;
+  --color-text: #fff2c6;
+  --color-heading: #fff2c6;
+  --color-text-light: #e3d6ac;
   --color-primary: #6f9fbd;
   --primary-foreground: #101923;
   --color-highlight: #8eb9d3;
@@ -208,9 +208,9 @@
   color-scheme: dark;
   --sidebar-brand-filter: hue-rotate(210deg) saturate(.8);
   --color-background: #211b22;
-  --color-text: #f2e7df;
-  --color-heading: #f2e7df;
-  --color-text-light: #d1bdb2;
+  --color-text: #fff2c6;
+  --color-heading: #fff2c6;
+  --color-text-light: #e3d6ac;
   --color-primary: #bd8870;
   --primary-foreground: #211b22;
   --color-highlight: #d4a18b;
