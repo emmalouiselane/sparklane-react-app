@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Button, Card } from 'react-bootstrap';
-import { ArrowRight, House, CupHot, Sun, MoonStars, ChevronLeft, ChevronRight } from 'react-bootstrap-icons';
+import { ArrowRight, CupHot, Sun, MoonStars, ChevronLeft, ChevronRight } from 'react-bootstrap-icons';
 import toast from 'react-hot-toast';
 
 import TodoList from '../components/todo-list';
@@ -125,11 +125,6 @@ function Homepage({ userId, weeklyIntention, enabledModuleCount, onOpenModuleSet
       </div>
     </header>
 
-    {enabledModuleCount === 0 && <section className="module-guidance" aria-labelledby="module-guidance-title">
-      <div><h2 id="module-guidance-title">Choose the modules you want to use</h2><p>All optional modules are currently off. Open Account Settings to see what is available.</p></div>
-      <button type="button" onClick={onOpenModuleSettings}>Manage modules</button>
-    </section>}
-
     <section className="page-hero today-hero" aria-label={isSelectedToday ? 'Today' : selectedDate.toLocaleDateString('en-GB', { weekday: 'long', month: 'long', day: 'numeric' })}>
       <div><div className="page-eyebrow">Your day, at your pace</div><h2>{isSelectedToday ? 'Make room for what matters.' : isPastDate ? 'Take a moment to notice what mattered.' : 'A fresh day to begin again.'}</h2>
         <p>{selectedDate.toLocaleDateString('en-GB', { weekday: 'long', month: 'long', day: 'numeric' })} <span aria-hidden="true">·</span> One thing at a time is plenty.</p>
@@ -145,11 +140,7 @@ function Homepage({ userId, weeklyIntention, enabledModuleCount, onOpenModuleSet
         </div>
       </section>
       <div className="today-column"><TodoList pageModuleId="home" includeCalendarEvents showAddButton={false} selectedDate={selectedDateKey} onManageTasks={() => onSelectModule?.('my-week')} />
-        {mealsEnabled ? <TodayMealsCard selectedDate={selectedDate} onOpen={() => onSelectModule?.('meal-planner')} /> : <Card className="today-feature-card meals-home-card"><Card.Body>
-          <div className="today-card-icon"><House aria-hidden="true" /></div>
-          <div className="today-meals-content"><Card.Title as="h2">Meals &amp; Home</Card.Title><p>Make everyday planning feel a little easier.</p></div>
-          <Button variant="outline-primary" onClick={() => onOpenModuleSettings?.()}>Enable in settings <ArrowRight aria-hidden="true" /></Button>
-        </Card.Body></Card>}
+        {mealsEnabled && <TodayMealsCard selectedDate={selectedDate} onOpen={() => onSelectModule?.('meal-planner')} />}
       </div>
       <div className="today-column">
         <Card className="today-feature-card wellness-card today-menu-card">
@@ -160,12 +151,14 @@ function Homepage({ userId, weeklyIntention, enabledModuleCount, onOpenModuleSet
             </div>
           </Card.Body>
         </Card>
-        {routinesEnabled ? <RecurringRoutines todayOnly onViewHabits={() => onSelectModule?.('recurring-routines')} /> : <Card className="today-feature-card"><Card.Body>
-          <Card.Title as="h2">Habits</Card.Title><p>Build gentle routines with small, repeatable checklists.</p>
-          <Button variant="outline-primary" onClick={() => onOpenModuleSettings?.()}>Enable habits</Button>
-        </Card.Body></Card>}
+        {routinesEnabled && <RecurringRoutines todayOnly onViewHabits={() => onSelectModule?.('recurring-routines')} />}
       </div>
     </div>
+
+    {enabledModuleCount === 0 && <section className="module-guidance" aria-labelledby="module-guidance-title">
+      <div><h2 id="module-guidance-title">Choose the modules you want to use</h2><p>All optional modules are currently off. Open Account Settings to see what is available.</p></div>
+      <button type="button" onClick={onOpenModuleSettings}>Manage modules</button>
+    </section>}
   </section>;
 }
 

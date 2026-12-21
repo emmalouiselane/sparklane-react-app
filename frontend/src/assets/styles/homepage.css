@@ -4,6 +4,7 @@
 .today-date-controls button svg { width: 16px; height: 16px; }
 .today-date-controls > span { min-width: 106px; color: var(--color-text); font-size: .75rem; text-align: center; white-space: nowrap; }
 .today-heading h1 span { color: var(--color-highlight); }
+.today-page > .module-guidance { margin: .75rem 0 0; }
 .today-hero p, .today-feature-card p { margin: 0; color: var(--color-text-light); font-size: .83rem; }
 .today-date { flex: none; width: 100px; height: 86px; display: grid; place-content: center; text-align: center; border: 1px solid var(--color-border-soft); background: var(--color-surface); border-radius: 18px; }
 .today-date span { font-size: .75rem; text-transform: uppercase; letter-spacing: .1em; color: var(--color-text-light); }
