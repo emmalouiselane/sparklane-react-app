@@ -65,7 +65,7 @@ const AuthAccountSchema = new mongoose.Schema({
   },
   theme: { 
     type: String, 
-    enum: ['dark', 'light', 'cherry-blossom', 'deep-lake', 'misty-lavender', 'desert-dusk'],
+    enum: ['dark', 'light', 'cherry-blossom', 'deep-lake', 'misty-lavender', 'desert-dusk', 'eucalyptus-wellness'],
     default: 'dark' 
   },
   weeklyIntention: { 

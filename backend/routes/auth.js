@@ -124,7 +124,7 @@ router.patch('/preferences', requireAuth, requireTrustedOrigin, async (req, res)
       return res.status(400).json({ error: 'At least one preference is required' });
     }
 
-    if (theme !== undefined && !['dark', 'light', 'cherry-blossom', 'deep-lake', 'misty-lavender', 'desert-dusk'].includes(theme)) {
+    if (theme !== undefined && !['dark', 'light', 'cherry-blossom', 'deep-lake', 'misty-lavender', 'desert-dusk', 'eucalyptus-wellness'].includes(theme)) {
       return res.status(400).json({ error: 'Theme preference is not supported' });
     }
 

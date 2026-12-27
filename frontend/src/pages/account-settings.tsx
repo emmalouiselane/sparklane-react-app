@@ -71,6 +71,11 @@ const THEME_GROUPS: {
         label: 'Misty Lavender',
         description: 'Soft lavender and cool grey for an airy feel.',
       },
+      {
+        id: 'eucalyptus-wellness',
+        label: 'Eucalyptus Wellness',
+        description: 'A refreshing green palette with subtle blue undertones.',
+      }
     ],
   },
 ];

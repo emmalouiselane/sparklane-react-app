@@ -241,6 +241,28 @@
   --bs-tertiary-bg: var(--color-surface);
 }
 
+:root[data-theme='eucalyptus-wellness'] {
+  color-scheme: light;
+  --sidebar-brand-filter: none;
+  --color-background: #f0f5f2;
+  --color-text: #2c3e35;
+  --color-heading: #2c3e35;
+  --color-text-light: #6b7d76;
+  --color-primary: #4a8c7f;
+  --primary-foreground: #f0f5f2;
+  --color-highlight: #3b6d61;
+  --color-accent-highlight: #2e5a4e;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #f9fcfa;
+  --color-accent-light: #d9e6e1;
+  --color-border-soft: rgba(46, 90, 78, 0.18);
+  --color-bg-glow-1: rgba(74, 140, 127, 0.14);
+  --color-bg-glow-2: rgba(58, 108, 94, 0.1);
+  --color-primary-soft: rgba(74, 140, 127, 0.13);
+  --color-primary-border: rgba(58, 108, 94, 0.4);
+  --color-danger: #b64532;
+}
+
 :root {
   --color-scrollbar-track: var(--color-background);
   --color-scrollbar-thumb: var(--color-accent-light);

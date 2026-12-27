@@ -1,13 +1,14 @@
 export const THEME_STORAGE_KEY = 'sparklane_theme';
 export const THEME_CHANGED_EVENT = 'sparklane:theme-changed';
 
-export const THEME_PREFERENCES = ['dark', 'light', 'cherry-blossom', 'deep-lake', 'misty-lavender', 'desert-dusk'] as const;
+export const THEME_PREFERENCES = ['dark', 'light', 'cherry-blossom', 'deep-lake', 'misty-lavender', 'desert-dusk', 'eucalyptus-wellness'] as const;
 export type ThemePreference = typeof THEME_PREFERENCES[number];
 
 const LIGHT_BRAND_SUFFIXES: Partial<Record<ThemePreference, string>> = {
   light: '-light',
   'cherry-blossom': '-cherry-blossom',
   'misty-lavender': '-misty-lavender',
+  'eucalyptus-wellness': '-eucalyptus-wellness',
 };
 
 export function isThemePreference(value: unknown): value is ThemePreference {
@@ -79,5 +80,6 @@ export function getThemeName(theme: ThemePreference) {
   if (theme === 'deep-lake') return 'Deep Lake';
   if (theme === 'misty-lavender') return 'Misty Lavender';
   if (theme === 'desert-dusk') return 'Desert Dusk';
+  if (theme === 'eucalyptus-wellness') return 'Eucalyptus Wellness';
   return 'Evergreen';
 }
