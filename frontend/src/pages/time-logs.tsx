@@ -11,7 +11,7 @@ import {
   formatWeekdayLabel,
   getWeekStart,
   parseInputDate,
-  toInputDate
+  toInputDate,
 } from '../helpers/helper';
 import { TimeLog } from '../interfaces/TimeLog';
 
@@ -29,15 +29,22 @@ function TimeLogsPage() {
   const [isWeekSummaryOpen, setIsWeekSummaryOpen] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
   const hasLoaded = useRef(false);
+  const requestVersion = useRef(0);
+  const pendingWrites = useRef(0);
 
-  useRefreshOnPageActivation('time-logs', () => setRefreshTick(current => current + 1));
+  useRefreshOnPageActivation('time-logs', () => {
+    if (!pendingWrites.current) setRefreshTick((current) => current + 1);
+  });
 
   useEffect(() => {
+    let active = true;
+    const version = ++requestVersion.current;
     const fetchTimeLogs = async () => {
       try {
         if (!hasLoaded.current) setIsLoading(true);
         setError(null);
         const response = await apiClient.get('/api/time-logs');
+        if (!active || version !== requestVersion.current) return;
 
         const parsedLogs = Array.isArray(response.data.timeLogs) ? response.data.timeLogs : [];
         setTimeLogs(
@@ -45,19 +52,25 @@ function TimeLogsPage() {
             id: log._id || log.id,
             title: log.title,
             durationHours: log.durationHours,
-            date: log.date
+            date: log.date,
           }))
         );
       } catch (requestError: any) {
+        if (!active || version !== requestVersion.current) return;
         console.error('Failed to fetch time logs', requestError);
         setError(requestError.response?.data?.error || 'Failed to load time logs.');
       } finally {
-        hasLoaded.current = true;
-        setIsLoading(false);
+        if (active && version === requestVersion.current) {
+          hasLoaded.current = true;
+          setIsLoading(false);
+        }
       }
     };
 
     fetchTimeLogs();
+    return () => {
+      active = false;
+    };
   }, [refreshTick]);
 
   const groupedLogs = useMemo(() => {
@@ -74,23 +87,27 @@ function TimeLogsPage() {
       .map(([groupDate, logs]) => ({
         date: groupDate,
         logs,
-        totalHours: logs.reduce((sum, log) => sum + log.durationHours, 0)
+        totalHours: logs.reduce((sum, log) => sum + log.durationHours, 0),
       }));
   }, [timeLogs]);
 
   const selectedDayGroup = useMemo(() => {
     const matchingGroup = groupedLogs.find((group) => group.date === date);
 
-    return matchingGroup || {
-      date,
-      logs: [],
-      totalHours: 0
-    };
+    return (
+      matchingGroup || {
+        date,
+        logs: [],
+        totalHours: 0,
+      }
+    );
   }, [date, groupedLogs]);
 
   const weekSummary = useMemo(() => {
     const weekStart = getWeekStart(parseInputDate(date));
-    const weekDates = Array.from({ length: 7 }, (_, index) => toInputDate(addDays(weekStart, index)));
+    const weekDates = Array.from({ length: 7 }, (_, index) =>
+      toInputDate(addDays(weekStart, index))
+    );
     const logsInWeek = timeLogs.filter((log) => weekDates.includes(log.date));
 
     return {
@@ -103,22 +120,30 @@ function TimeLogsPage() {
         return {
           date: weekDate,
           logs: logsForDay,
-          totalHours: logsForDay.reduce((sum, log) => sum + log.durationHours, 0)
+          totalHours: logsForDay.reduce((sum, log) => sum + log.durationHours, 0),
         };
-      })
+      }),
     };
   }, [date, timeLogs]);
 
   const handleAddTimeLog = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (isSubmitting) return;
 
     const parsedDuration = Number(durationHours);
 
-    if (!title.trim() || !Number.isFinite(parsedDuration) || parsedDuration < 0.01) {
+    if (
+      !title.trim() ||
+      title.trim().length > 200 ||
+      !Number.isFinite(parsedDuration) ||
+      parsedDuration < 0.01
+    ) {
       setError('Please enter a valid activity and duration.');
       return;
     }
 
+    pendingWrites.current += 1;
+    requestVersion.current += 1;
     try {
       setIsSubmitting(true);
       setError(null);
@@ -126,7 +151,7 @@ function TimeLogsPage() {
       const response = await apiClient.post('/api/time-logs', {
         title: title.trim(),
         durationHours: parsedDuration,
-        date
+        date,
       });
 
       const savedLog = response.data.timeLog;
@@ -135,22 +160,26 @@ function TimeLogsPage() {
           id: savedLog._id,
           title: savedLog.title,
           durationHours: savedLog.durationHours,
-          date: savedLog.date
+          date: savedLog.date,
         },
-        ...current
+        ...current.filter((log) => log.id !== savedLog._id),
       ]);
-      setTitle('');
-      setDurationHours('');
+      setTitle((current) => (current === title ? '' : current));
+      setDurationHours((current) => (current === durationHours ? '' : current));
       toast.success('Time log saved.');
     } catch (requestError: any) {
       console.error('Failed to save time log', requestError);
       toast.error(requestError.response?.data?.error || 'Failed to save time log.');
     } finally {
       setIsSubmitting(false);
+      pendingWrites.current -= 1;
+      if (!pendingWrites.current) setRefreshTick((current) => current + 1);
     }
   };
 
   const handleDeleteTimeLog = async (logId: string) => {
+    pendingWrites.current += 1;
+    requestVersion.current += 1;
     try {
       setError(null);
 
@@ -161,6 +190,9 @@ function TimeLogsPage() {
     } catch (requestError: any) {
       console.error('Failed to delete time log', requestError);
       toast.error(requestError.response?.data?.error || 'Failed to delete time log.');
+    } finally {
+      pendingWrites.current -= 1;
+      if (!pendingWrites.current) setRefreshTick((current) => current + 1);
     }
   };
 
@@ -169,7 +201,10 @@ function TimeLogsPage() {
   };
 
   return (
-    <section className="page-container planner-section-page time-logs-page" aria-labelledby="time-logs-title">
+    <section
+      className="page-container planner-section-page time-logs-page"
+      aria-labelledby="time-logs-title"
+    >
       <header className="page-heading">
         <div>
           <span className="page-eyebrow">A little space for you</span>
@@ -186,16 +221,21 @@ function TimeLogsPage() {
         </div>
 
         <form className="time-log-form" onSubmit={handleAddTimeLog}>
-          <label className="visually-hidden" htmlFor="time-log-activity">Activity</label>
+          <label className="visually-hidden" htmlFor="time-log-activity">
+            Activity
+          </label>
           <input
             id="time-log-activity"
+            maxLength={200}
             type="text"
             placeholder="Activity"
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             required
           />
-          <label className="visually-hidden" htmlFor="time-log-hours">Hours</label>
+          <label className="visually-hidden" htmlFor="time-log-hours">
+            Hours
+          </label>
           <input
             id="time-log-hours"
             type="number"
@@ -207,12 +247,16 @@ function TimeLogsPage() {
             onChange={(event) => setDurationHours(event.target.value)}
             required
           />
-          <label className="visually-hidden" htmlFor="time-log-date">Date</label>
+          <label className="visually-hidden" htmlFor="time-log-date">
+            Date
+          </label>
           <input
             id="time-log-date"
             type="date"
             value={date}
-            onChange={(event) => setDate(event.target.value)}
+            onChange={(event) => {
+              if (event.target.value) setDate(event.target.value);
+            }}
             required
           />
           <button type="submit" disabled={isSubmitting}>
@@ -313,7 +357,8 @@ function TimeLogsPage() {
                 <ChevronLeft size={16} />
               </button>
               <h2 id="week-summary-heading">
-                {formatDateDisplay(weekSummary.startDate)} to {formatDateDisplay(weekSummary.endDate)}
+                {formatDateDisplay(weekSummary.startDate)} to{' '}
+                {formatDateDisplay(weekSummary.endDate)}
               </h2>
               <div className="time-log-modal-spacer" aria-hidden="true" />
             </div>

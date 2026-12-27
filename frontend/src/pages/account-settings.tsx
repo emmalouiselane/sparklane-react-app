@@ -8,8 +8,22 @@ import { API_BASE_URL } from '../config/api';
 import { apiClient } from '../helpers/auth';
 import { useRefreshOnPageActivation } from '../helpers/page-refresh';
 import { getOrdinalSuffix } from '../helpers/helper';
-import { applyThemePreference, getStoredThemePreference, getThemeName, getThemePreference, storeThemePreference, ThemePreference } from '../helpers/theme';
-import { isSidebarModuleId, SIDEBAR_MODULES, SidebarModuleId, TOGGLEABLE_MODULES, ToggleableModuleId, withRequiredModules } from '../config/modules';
+import {
+  applyThemePreference,
+  getStoredThemePreference,
+  getThemeName,
+  getThemePreference,
+  storeThemePreference,
+  ThemePreference,
+} from '../helpers/theme';
+import {
+  isSidebarModuleId,
+  SIDEBAR_MODULES,
+  SidebarModuleId,
+  TOGGLEABLE_MODULES,
+  ToggleableModuleId,
+  withRequiredModules,
+} from '../config/modules';
 
 import '../assets/styles/account-settings.css';
 
@@ -23,24 +37,42 @@ function describePayDay(payDay: number) {
   return `the ${ordinalDay} of each month, or the last available day in shorter months`;
 }
 
-const THEME_GROUPS: { label: string; themes: { id: ThemePreference; label: string; description: string }[] }[] = [
+const THEME_GROUPS: {
+  label: string;
+  themes: { id: ThemePreference; label: string; description: string }[];
+}[] = [
   {
     label: 'Dark themes',
     themes: [
       { id: 'dark', label: 'Evergreen', description: 'A calm, deep green palette.' },
-      { id: 'deep-lake', label: 'Deep Lake', description: 'Calm, deep blues inspired by still water.' },
-      { id: 'desert-dusk', label: 'Desert Dusk', description: 'Muted mauve, sand, and dusky rose tones.' }
-    ]
+      {
+        id: 'deep-lake',
+        label: 'Deep Lake',
+        description: 'Calm, deep blues inspired by still water.',
+      },
+      {
+        id: 'desert-dusk',
+        label: 'Desert Dusk',
+        description: 'Muted mauve, sand, and dusky rose tones.',
+      },
+    ],
   },
   {
     label: 'Light themes',
     themes: [
       { id: 'light', label: 'Sunlit Clay', description: 'A cream and terracotta palette.' },
-      { id: 'cherry-blossom', label: 'Cherry blossom', description: 'A soft pink palette with plum accents.' },
-      { id: 'misty-lavender', label: 'Misty Lavender', description: 'Soft lavender and cool grey for an airy feel.' }
-    ]
-  }
-  
+      {
+        id: 'cherry-blossom',
+        label: 'Cherry blossom',
+        description: 'A soft pink palette with plum accents.',
+      },
+      {
+        id: 'misty-lavender',
+        label: 'Misty Lavender',
+        description: 'Soft lavender and cool grey for an airy feel.',
+      },
+    ],
+  },
 ];
 
 function AccountSettingsPage() {
@@ -49,48 +81,73 @@ function AccountSettingsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [theme, setTheme] = useState<ThemePreference>(getThemePreference(user?.theme ?? getStoredThemePreference()));
+  const [theme, setTheme] = useState<ThemePreference>(
+    getThemePreference(user?.theme ?? getStoredThemePreference())
+  );
   const [isThemeSaving, setIsThemeSaving] = useState(false);
   const [enabledModules, setEnabledModules] = useState<SidebarModuleId[]>(
-    withRequiredModules(Array.isArray(user?.enabledModules)
-      ? user.enabledModules.filter((moduleId: string) => isSidebarModuleId(moduleId))
-      : SIDEBAR_MODULES.map((module) => module.id))
+    withRequiredModules(
+      Array.isArray(user?.enabledModules)
+        ? user.enabledModules.filter((moduleId: string) => isSidebarModuleId(moduleId))
+        : SIDEBAR_MODULES.map((module) => module.id)
+    )
   );
   const [savingModule, setSavingModule] = useState<SidebarModuleId | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
   const hasLoadedSettings = useRef(false);
-  useRefreshOnPageActivation('account-settings', () => setRefreshTick(current => current + 1));
+  const settingsRequestVersion = useRef(0);
+  const payDaySavePending = useRef(false);
+  useRefreshOnPageActivation('account-settings', () => {
+    if (!payDaySavePending.current) setRefreshTick((current) => current + 1);
+  });
   useEffect(() => {
     setTheme(getThemePreference(user?.theme));
   }, [user?.theme]);
 
   useEffect(() => {
-    setEnabledModules(withRequiredModules(Array.isArray(user?.enabledModules)
-      ? user.enabledModules.filter((moduleId: string) => isSidebarModuleId(moduleId))
-      : SIDEBAR_MODULES.map((module) => module.id)));
+    setEnabledModules(
+      withRequiredModules(
+        Array.isArray(user?.enabledModules)
+          ? user.enabledModules.filter((moduleId: string) => isSidebarModuleId(moduleId))
+          : SIDEBAR_MODULES.map((module) => module.id)
+      )
+    );
   }, [user?.enabledModules]);
 
   useEffect(() => {
+    let active = true;
+    const version = ++settingsRequestVersion.current;
     const fetchSettings = async () => {
       try {
         if (!hasLoadedSettings.current) setIsLoading(true);
         setError(null);
         const response = await apiClient.get('/api/budget/settings');
+        if (!active || version !== settingsRequestVersion.current) return;
 
         setPayDay(response.data.payDay ?? 28);
       } catch (requestError: any) {
+        if (!active || version !== settingsRequestVersion.current) return;
         console.error('Failed to fetch account settings', requestError);
         setError(requestError.response?.data?.error || 'Failed to load account settings.');
       } finally {
-        hasLoadedSettings.current = true;
-        setIsLoading(false);
+        if (active && version === settingsRequestVersion.current) {
+          hasLoadedSettings.current = true;
+          setIsLoading(false);
+        }
       }
     };
 
     fetchSettings();
+    return () => {
+      active = false;
+    };
   }, [refreshTick]);
 
   const handlePayDayChange = async (nextPayDay: number) => {
+    if (payDaySavePending.current) return;
+    const previousPayDay = payDay;
+    payDaySavePending.current = true;
+    settingsRequestVersion.current += 1;
     try {
       setPayDay(nextPayDay);
       setIsSaving(true);
@@ -100,9 +157,11 @@ function AccountSettingsPage() {
 
       toast.success(`Pay day updated to ${describePayDay(nextPayDay)}.`);
     } catch (requestError: any) {
+      setPayDay(previousPayDay);
       console.error('Failed to update pay day', requestError);
       toast.error(requestError.response?.data?.error || 'Failed to save pay day.');
     } finally {
+      payDaySavePending.current = false;
       setIsSaving(false);
     }
   };
@@ -133,7 +192,9 @@ function AccountSettingsPage() {
   const handleModuleChange = async (moduleId: ToggleableModuleId, enabled: boolean) => {
     const previousModules = enabledModules;
     const nextModules = enabled
-      ? enabledModules.includes(moduleId) ? enabledModules : [...enabledModules, moduleId]
+      ? enabledModules.includes(moduleId)
+        ? enabledModules
+        : [...enabledModules, moduleId]
       : enabledModules.filter((enabledModule) => enabledModule !== moduleId);
 
     try {
@@ -141,7 +202,8 @@ function AccountSettingsPage() {
       setSavingModule(moduleId);
       await apiClient.patch('/auth/preferences', { enabledModules: nextModules });
       await checkAuthStatus();
-      const moduleLabel = SIDEBAR_MODULES.find((module) => module.id === moduleId)?.label || 'Module';
+      const moduleLabel =
+        SIDEBAR_MODULES.find((module) => module.id === moduleId)?.label || 'Module';
       toast.success(`${moduleLabel} turned ${enabled ? 'on' : 'off'}.`);
     } catch (requestError: any) {
       setEnabledModules(previousModules);
@@ -161,7 +223,10 @@ function AccountSettingsPage() {
   };
 
   return (
-    <section className="page-container account-settings-page" aria-labelledby="account-settings-heading">
+    <section
+      className="page-container account-settings-page"
+      aria-labelledby="account-settings-heading"
+    >
       <header className="page-heading">
         <div>
           <span className="page-eyebrow">Your preferences</span>
@@ -189,7 +254,11 @@ function AccountSettingsPage() {
             <p>{email}</p>
             <div className="calendar-connection-actions">
               <span className="settings-chip">Google connected</span>
-              <button type="button" className="settings-chip settings-calendar-button" onClick={handleCalendarReauthentication}>
+              <button
+                type="button"
+                className="settings-chip settings-calendar-button"
+                onClick={handleCalendarReauthentication}
+              >
                 <ArrowClockwise size={16} aria-hidden="true" />
                 <span>Reauthenticate Calendar</span>
               </button>
@@ -199,75 +268,81 @@ function AccountSettingsPage() {
       </section>
 
       <div className="settings-primary-column">
-      <section className="settings-card module-settings-card">
-        <div className="settings-card-header">
-          <h2>Modules</h2>
-          <p>Choose which optional modules you have.</p>
-        </div>
+        <section className="settings-card module-settings-card">
+          <div className="settings-card-header">
+            <h2>Modules</h2>
+            <p>Choose which optional modules you have.</p>
+          </div>
 
-        <div className="module-settings-list">
-          {TOGGLEABLE_MODULES.map((module) => (
-            <label className="settings-toggle" key={module.id}>
-              <span className="settings-toggle-copy">
-                <strong>{module.label}</strong>
-                <span>{enabledModules.includes(module.id) ? 'Shown in your sidebar.' : 'Hidden from your sidebar.'}</span>
-              </span>
-              <input
-                id={`settings-module-${module.id}`}
-                name={`module-${module.id}`}
-                className="settings-toggle-input"
-                type="checkbox"
-                checked={enabledModules.includes(module.id)}
-                onChange={(event) => handleModuleChange(module.id, event.target.checked)}
-                disabled={savingModule !== null}
-              />
-              <span className="settings-toggle-track" aria-hidden="true">
-                <span className="settings-toggle-thumb" />
-              </span>
-            </label>
-          ))}
-        </div>
-
-        <p className="settings-helper" aria-live="polite">
-          {savingModule ? 'Saving your module preferences...' : `${TOGGLEABLE_MODULES.filter((module) => enabledModules.includes(module.id)).length} of ${TOGGLEABLE_MODULES.length} modules enabled.`}
-        </p>
-      </section>
-
-      <section className="settings-card budget-settings-card">
-        <div className="settings-card-header">
-          <h2>Budget Settings</h2>
-          <p>Choose the monthly day your pay period starts from.</p>
-        </div>
-
-        {error && <p className="settings-error">{error}</p>}
-
-        <label className="settings-field pay-day" htmlFor="settings-pay-day">
-          <span>Pay day:</span>
-
-          <SelectField
-            wrapperClassName="settings-pay-day-select"
-            id="settings-pay-day"
-            name="payDay"
-            value={payDay}
-            onChange={(event) => handlePayDayChange(Number(event.target.value))}
-            disabled={isLoading || isSaving}
-          >
-            {Array.from({ length: 31 }, (_, index) => index + 1).map((day) => (
-              <option key={day} value={day}>
-                {day}
-              </option>
+          <div className="module-settings-list">
+            {TOGGLEABLE_MODULES.map((module) => (
+              <label className="settings-toggle" key={module.id}>
+                <span className="settings-toggle-copy">
+                  <strong>{module.label}</strong>
+                  <span>
+                    {enabledModules.includes(module.id)
+                      ? 'Shown in your sidebar.'
+                      : 'Hidden from your sidebar.'}
+                  </span>
+                </span>
+                <input
+                  id={`settings-module-${module.id}`}
+                  name={`module-${module.id}`}
+                  className="settings-toggle-input"
+                  type="checkbox"
+                  checked={enabledModules.includes(module.id)}
+                  onChange={(event) => handleModuleChange(module.id, event.target.checked)}
+                  disabled={savingModule !== null}
+                />
+                <span className="settings-toggle-track" aria-hidden="true">
+                  <span className="settings-toggle-thumb" />
+                </span>
+              </label>
             ))}
-          </SelectField>
-        </label>
+          </div>
 
-        <p className="settings-helper">
-          {isLoading
-            ? 'Loading your budget settings...'
-            : isSaving
-              ? 'Saving your new pay day...'
-              : `Current pay periods start on ${describePayDay(payDay)}.`}
-        </p>
-      </section>
+          <p className="settings-helper" aria-live="polite">
+            {savingModule
+              ? 'Saving your module preferences...'
+              : `${TOGGLEABLE_MODULES.filter((module) => enabledModules.includes(module.id)).length} of ${TOGGLEABLE_MODULES.length} modules enabled.`}
+          </p>
+        </section>
+
+        <section className="settings-card budget-settings-card">
+          <div className="settings-card-header">
+            <h2>Budget Settings</h2>
+            <p>Choose the monthly day your pay period starts from.</p>
+          </div>
+
+          {error && <p className="settings-error">{error}</p>}
+
+          <label className="settings-field pay-day" htmlFor="settings-pay-day">
+            <span>Pay day:</span>
+
+            <SelectField
+              wrapperClassName="settings-pay-day-select"
+              id="settings-pay-day"
+              name="payDay"
+              value={payDay}
+              onChange={(event) => handlePayDayChange(Number(event.target.value))}
+              disabled={isLoading || isSaving}
+            >
+              {Array.from({ length: 31 }, (_, index) => index + 1).map((day) => (
+                <option key={day} value={day}>
+                  {day}
+                </option>
+              ))}
+            </SelectField>
+          </label>
+
+          <p className="settings-helper">
+            {isLoading
+              ? 'Loading your budget settings...'
+              : isSaving
+                ? 'Saving your new pay day...'
+                : `Current pay periods start on ${describePayDay(payDay)}.`}
+          </p>
+        </section>
       </div>
 
       <div className="settings-secondary-column">
@@ -283,7 +358,10 @@ function AccountSettingsPage() {
               <div className="appearance-theme-group" key={group.label}>
                 <h3>{group.label}</h3>
                 {group.themes.map((option) => (
-                  <label className={`appearance-theme-option${theme === option.id ? ' is-selected' : ''}`} key={option.id}>
+                  <label
+                    className={`appearance-theme-option${theme === option.id ? ' is-selected' : ''}`}
+                    key={option.id}
+                  >
                     <input
                       type="radio"
                       name="theme"

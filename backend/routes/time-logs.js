@@ -1,5 +1,7 @@
 const express = require('express');
 const TimeLog = require('../models/time-log');
+const { isObjectIdOrHexString } = require('mongoose');
+const { validateTimeLog } = require('../lib/time-log-validation');
 const { getAppUserId, requireAuth, requireTrustedOrigin } = require('../middleware/auth');
 
 const router = express.Router();
@@ -20,32 +22,22 @@ router.get('/', async (req, res) => {
 
 router.post('/', async (req, res) => {
   try {
+    const validationError = validateTimeLog(req.body);
+    if (validationError) return res.status(400).json({ error: validationError });
     const { title, durationHours, date } = req.body;
-
-    if (!title || typeof title !== 'string') {
-      return res.status(400).json({ error: 'Title is required' });
-    }
-
-    if (!Number.isFinite(durationHours) || durationHours < 0.01) {
-      return res.status(400).json({ error: 'Duration must be a number of at least 0.01 hours' });
-    }
-
-    if (!date || typeof date !== 'string') {
-      return res.status(400).json({ error: 'Date is required' });
-    }
 
     const timeLog = new TimeLog({
       userId: getAppUserId(req.user),
       title: title.trim(),
       durationHours,
-      date
+      date,
     });
 
     const savedTimeLog = await timeLog.save();
 
     res.status(201).json({
       message: 'Time log created successfully',
-      timeLog: savedTimeLog
+      timeLog: savedTimeLog,
     });
   } catch (error) {
     console.error('Error creating time log:', error);
@@ -55,14 +47,15 @@ router.post('/', async (req, res) => {
 
 router.delete('/:id', async (req, res) => {
   try {
+    if (!isObjectIdOrHexString(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid time log ID' });
+    }
     const userId = getAppUserId(req.user);
-    const timeLog = await TimeLog.findOne({ _id: req.params.id, userId });
+    const timeLog = await TimeLog.findOneAndDelete({ _id: req.params.id, userId });
 
     if (!timeLog) {
       return res.status(404).json({ error: 'Time log not found' });
     }
-
-    await TimeLog.findOneAndDelete({ _id: req.params.id, userId });
 
     res.json({ message: 'Time log deleted successfully' });
   } catch (error) {

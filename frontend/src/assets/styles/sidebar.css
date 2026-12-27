@@ -232,11 +232,13 @@
     margin: 0;
     padding: 16px;
     transform: translateX(-100%);
+    visibility: hidden;
     overflow-y: auto;
   }
 
   .app-sidebar.is-mobile-open {
     transform: translateX(0);
+    visibility: visible;
   }
 
   .app-sidebar.is-collapsed .sidebar-header {

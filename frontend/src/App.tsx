@@ -52,7 +52,7 @@ function AppContent() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(() => getStoredSidebarWidth(user?.id));
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const moduleHeadingRef = useRef<HTMLHeadingElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
   const enabledModules: SidebarModuleId[] = useMemo(() =>
     withRequiredModules(Array.isArray(user?.enabledModules)
       ? user.enabledModules.filter((moduleId: string) => isSidebarModuleId(moduleId))
@@ -64,6 +64,7 @@ function AppContent() {
   const safeActiveModule = isSidebarModuleId(activeModule) && !enabledModuleSet.has(activeModule)
     ? MODULE_NAV_ITEMS.find((item) => enabledModuleSet.has(item.id))?.id ?? 'account-settings'
     : activeModule;
+  const previousModule = useRef(safeActiveModule);
 
   useLayoutEffect(() => {
     const theme = user ? getThemePreference(user.theme) : getStoredThemePreference();
@@ -87,9 +88,13 @@ function AppContent() {
     }
   }, [checkAuthStatus, setError]);
 
-  useEffect(() => {
-    moduleHeadingRef.current?.focus();
-  }, [activeModule]);
+  useLayoutEffect(() => {
+    if (previousModule.current === safeActiveModule) return;
+    previousModule.current = safeActiveModule;
+    const heading = mainRef.current?.querySelector<HTMLElement>('.module-page-cache:not([hidden]) h1');
+    if (heading) heading.tabIndex = -1;
+    (heading || mainRef.current)?.focus();
+  }, [safeActiveModule]);
 
   useEffect(() => {
     const activateCurrentPage = () => {
@@ -161,9 +166,11 @@ function AppContent() {
   }, []);
 
   useEffect(() => {
-    document.body.style.overflow = isMobileSidebarOpen ? 'hidden' : '';
+    if (!isMobileSidebarOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = '';
+      document.body.style.overflow = previousOverflow;
     };
   }, [isMobileSidebarOpen]);
 
@@ -194,6 +201,7 @@ function AppContent() {
   }
 
   const handleModuleSelect = (module: ModuleId) => {
+    if (module === safeActiveModule) mainRef.current?.focus();
     setActiveModule(module);
     setVisitedModules((current) => new Set(current).add(module));
     setIsMobileSidebarOpen(false);
@@ -244,7 +252,7 @@ function AppContent() {
             onGoHome={() => handleModuleSelect('home')}
           />
 
-          <main className="app-main" id="main-content" role="main" aria-label={safeActiveModule === 'account-settings' ? 'Account settings' : visibleNavItems.find((item) => item.id === safeActiveModule)?.label || 'Today'}>
+          <main ref={mainRef} tabIndex={-1} className="app-main" id="main-content" role="main" aria-label={safeActiveModule === 'account-settings' ? 'Account settings' : visibleNavItems.find((item) => item.id === safeActiveModule)?.label || 'Today'}>
             {visitedModules.has('home') && <div className="module-page-cache" hidden={safeActiveModule !== 'home'}>
               <Homepage
                 userId={user?.id}

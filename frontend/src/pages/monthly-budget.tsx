@@ -1,10 +1,28 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckLg, ChevronLeft, ChevronRight, Eye, EyeSlash, PiggyBank, PencilSquare, QuestionLg, Trash } from 'react-bootstrap-icons';
+import {
+  CheckLg,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  EyeSlash,
+  PiggyBank,
+  PencilSquare,
+  QuestionLg,
+  Trash,
+} from 'react-bootstrap-icons';
 import toast from 'react-hot-toast';
 import SelectField from '../components/select-field';
 
 import { apiClient } from '../helpers/auth';
-import { getRecurringPaymentAmount } from '../helpers/budget-payments';
+import {
+  getMonthsInRange,
+  getPayPeriod,
+  getRecurringOccurrencesInPeriod,
+  getVisibleMonthGrid,
+  normalizePayment,
+  toPaymentOccurrence,
+} from '../helpers/budget-calendar';
+import { PaymentItem, PaymentKind, PaymentOccurrence, PaymentType } from '../interfaces/Budget';
 import { useRefreshOnPageActivation } from '../helpers/page-refresh';
 import {
   addDays,
@@ -14,61 +32,13 @@ import {
   getWeekStart,
   monthLabel,
   parseInputDate,
-  toInputDate
+  toInputDate,
 } from '../helpers/helper';
 
 import '../assets/styles/monthly-budget.css';
 
-type PaymentType = 'income' | 'expense';
-type PaymentKind = 'single' | 'recurring';
 type EditScope = 'single-instance' | 'this-and-future' | 'all';
 type MobileBudgetView = 'weekly' | 'payments';
-
-interface AmountOverride {
-  date: string;
-  amount: number;
-}
-
-interface SinglePayment {
-  id: string;
-  title: string;
-  amount: number;
-  type: PaymentType;
-  kind: 'single';
-  date: string; // YYYY-MM-DD
-  paidDates: string[];
-}
-
-interface RecurringPayment {
-  id: string;
-  title: string;
-  amount: number;
-  type: PaymentType;
-  kind: 'recurring';
-  startDate: string; // YYYY-MM-DD
-  endDate?: string;
-  paidDates: string[];
-  amountOverrides: AmountOverride[];
-  amountChanges: AmountOverride[];
-}
-
-type PaymentItem = SinglePayment | RecurringPayment;
-
-interface PaymentOccurrence {
-  id: string;
-  sourceId: string;
-  title: string;
-  amount: number;
-  type: PaymentType;
-  date: string; // YYYY-MM-DD
-  kind: PaymentKind;
-  isPaid: boolean;
-}
-
-interface CalendarMonth {
-  year: number;
-  month: number; // 0-11
-}
 
 interface DaySummaryTarget {
   date: string;
@@ -76,165 +46,6 @@ interface DaySummaryTarget {
 }
 
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-function clampPayDate(year: number, month: number, payDay: number) {
-  const maxDay = new Date(year, month + 1, 0).getDate();
-  return new Date(year, month, Math.min(payDay, maxDay), 12, 0, 0, 0);
-}
-
-function addMonthsKeepingDay(date: Date, monthsToAdd: number, dayOfMonth: number) {
-  const year = date.getFullYear();
-  const month = date.getMonth() + monthsToAdd;
-  const maxDay = new Date(year, month + 1, 0).getDate();
-  return new Date(year, month, Math.min(dayOfMonth, maxDay), 12, 0, 0, 0);
-}
-
-function getPayPeriod(referenceDate: Date, payDay: number) {
-  const periodCandidate = clampPayDate(referenceDate.getFullYear(), referenceDate.getMonth(), payDay);
-  const periodStart =
-    referenceDate >= periodCandidate
-      ? periodCandidate
-      : clampPayDate(referenceDate.getFullYear(), referenceDate.getMonth() - 1, payDay);
-  const nextPeriodStart = clampPayDate(periodStart.getFullYear(), periodStart.getMonth() + 1, payDay);
-  const periodEnd = addDays(nextPeriodStart, -1);
-
-  return { start: periodStart, end: periodEnd };
-}
-
-function getMonthsInRange(start: Date, end: Date): CalendarMonth[] {
-  const months: CalendarMonth[] = [];
-  const cursor = new Date(start.getFullYear(), start.getMonth(), 1);
-
-  while (cursor <= end) {
-    months.push({ year: cursor.getFullYear(), month: cursor.getMonth() });
-    cursor.setMonth(cursor.getMonth() + 1);
-  }
-
-  return months;
-}
-
-function buildMonthGrid(year: number, month: number) {
-  const firstDay = new Date(year, month, 1);
-  const lastDay = new Date(year, month + 1, 0);
-  const mondayFirstStart = (firstDay.getDay() + 6) % 7;
-  const totalDays = lastDay.getDate();
-  const cells: Date[] = [];
-
-  for (let i = 0; i < mondayFirstStart; i += 1) {
-    cells.push(new Date(year, month, i - mondayFirstStart + 1, 12, 0, 0, 0));
-  }
-
-  for (let day = 1; day <= totalDays; day += 1) {
-    cells.push(new Date(year, month, day, 12, 0, 0, 0));
-  }
-
-  while (cells.length % 7 !== 0) {
-    const nextIndex = cells.length - (mondayFirstStart + totalDays) + 1;
-    cells.push(new Date(year, month + 1, nextIndex, 12, 0, 0, 0));
-  }
-
-  return cells;
-}
-
-function getVisibleMonthGrid(
-  year: number,
-  month: number,
-  periodStart: Date,
-  periodEnd: Date,
-  paymentsByDay: Record<string, PaymentOccurrence[]>
-) {
-  const cells = buildMonthGrid(year, month);
-  const visibleWeeks: Date[] = [];
-
-  for (let index = 0; index < cells.length; index += 7) {
-    const week = cells.slice(index, index + 7);
-    const shouldShowWeek = week.some((cellDate) => {
-      const key = toInputDate(cellDate);
-      const inPayPeriod = cellDate >= periodStart && cellDate <= periodEnd;
-      const hasPayments = (paymentsByDay[key] ?? []).length > 0;
-      return inPayPeriod || hasPayments;
-    });
-
-    if (shouldShowWeek) {
-      visibleWeeks.push(...week);
-    }
-  }
-
-  return visibleWeeks;
-}
-
-function toPaymentOccurrence(payment: PaymentItem, date: string, suffix = ''): PaymentOccurrence {
-  return {
-    id: `${payment.id}-${date}${suffix}`,
-    sourceId: payment.id,
-    title: payment.title,
-    amount: payment.kind === 'recurring' ? getRecurringPaymentAmount(payment, date) : payment.amount,
-    type: payment.type,
-    date,
-    kind: payment.kind,
-    isPaid: payment.paidDates.includes(date),
-  };
-}
-
-function getRecurringOccurrencesInPeriod(payment: RecurringPayment, periodStart: Date, periodEnd: Date) {
-  const occurrences: PaymentOccurrence[] = [];
-  const recurrenceStart = parseInputDate(payment.startDate);
-  const cappedEnd = payment.endDate
-    ? new Date(Math.min(periodEnd.getTime(), parseInputDate(payment.endDate).getTime()))
-    : periodEnd;
-
-  if (recurrenceStart > cappedEnd) {
-    return occurrences;
-  }
-
-  let cursor = new Date(recurrenceStart);
-  const monthlyAnchorDay = recurrenceStart.getDate();
-  let guard = 0;
-
-  while (cursor < periodStart && guard < 600) {
-    cursor = addMonthsKeepingDay(cursor, 1, monthlyAnchorDay);
-    guard += 1;
-  }
-
-  while (cursor <= cappedEnd && guard < 1200) {
-    occurrences.push(toPaymentOccurrence(payment, toInputDate(cursor)));
-    cursor = addMonthsKeepingDay(cursor, 1, monthlyAnchorDay);
-    guard += 1;
-  }
-
-  return occurrences;
-}
-
-function normalizePayment(payment: any): PaymentItem | null {
-  if (payment && payment.kind === 'recurring') {
-    return {
-      id: payment.id || payment._id,
-      title: payment.title,
-      amount: payment.amount,
-      type: payment.type,
-      kind: 'recurring',
-      startDate: payment.startDate,
-      endDate: payment.endDate,
-      paidDates: Array.isArray(payment.paidDates) ? payment.paidDates : [],
-      amountOverrides: Array.isArray(payment.amountOverrides) ? payment.amountOverrides : [],
-      amountChanges: Array.isArray(payment.amountChanges) ? payment.amountChanges : []
-    };
-  }
-
-  if (payment && (payment.kind === 'single' || 'date' in payment)) {
-    return {
-      id: payment.id || payment._id,
-      title: payment.title,
-      amount: payment.amount,
-      type: payment.type,
-      kind: 'single',
-      date: payment.date,
-      paidDates: Array.isArray(payment.paidDates) ? payment.paidDates : []
-    };
-  }
-
-  return null;
-}
 
 function MonthlyBudgetPage() {
   const paymentsListCardRef = useRef<HTMLElement | null>(null);
@@ -244,6 +55,8 @@ function MonthlyBudgetPage() {
   const [payments, setPayments] = useState<PaymentItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isAddPaymentModalOpen, setIsAddPaymentModalOpen] = useState(false);
+  const [isAddSubmitting, setIsAddSubmitting] = useState(false);
+  const addPaymentPending = useRef(false);
   const [showAllPayments, setShowAllPayments] = useState(false);
   const [kind, setKind] = useState<PaymentKind>('single');
   const [title, setTitle] = useState('');
@@ -254,7 +67,9 @@ function MonthlyBudgetPage() {
   const [updatingOccurrenceIds, setUpdatingOccurrenceIds] = useState<Record<string, boolean>>({});
   const paidUpdatesInFlight = useRef(new Set<string>());
   const [expandedMobileDay, setExpandedMobileDay] = useState<string | null>(null);
-  const [recurringDeleteTarget, setRecurringDeleteTarget] = useState<PaymentOccurrence | null>(null);
+  const [recurringDeleteTarget, setRecurringDeleteTarget] = useState<PaymentOccurrence | null>(
+    null
+  );
   const [isRecurringDeleteSubmitting, setIsRecurringDeleteSubmitting] = useState(false);
   const [singleDeleteTarget, setSingleDeleteTarget] = useState<PaymentOccurrence | null>(null);
   const [isSingleDeleteSubmitting, setIsSingleDeleteSubmitting] = useState(false);
@@ -269,13 +84,33 @@ function MonthlyBudgetPage() {
   const [refreshTick, setRefreshTick] = useState(0);
   const hasLoadedBudget = useRef(false);
 
-  useRefreshOnPageActivation('monthly-budget', () => setRefreshTick(current => current + 1));
+  const requestVersion = useRef(0);
+  const pendingWrites = useRef(0);
+  const deferredRefresh = useRef(false);
+  const beginWrite = () => {
+    pendingWrites.current += 1;
+    requestVersion.current += 1;
+  };
+  const finishWrite = () => {
+    pendingWrites.current -= 1;
+    if (!pendingWrites.current && (deferredRefresh.current || !hasLoadedBudget.current)) {
+      deferredRefresh.current = false;
+      setRefreshTick((current) => current + 1);
+    }
+  };
+  useRefreshOnPageActivation('monthly-budget', () => {
+    if (pendingWrites.current) deferredRefresh.current = true;
+    else setRefreshTick((current) => current + 1);
+  });
 
   useEffect(() => {
+    let active = true;
+    const version = ++requestVersion.current;
     const fetchBudgetData = async () => {
       try {
         if (!hasLoadedBudget.current) setIsLoading(true);
         const response = await apiClient.get('/api/budget');
+        if (!active || version !== requestVersion.current) return;
 
         setPayDay(response.data.payDay ?? 28);
         const parsedPayments = response.data.payments as PaymentItem[];
@@ -292,15 +127,21 @@ function MonthlyBudgetPage() {
           toast.error('Failed to load budget payments.');
         }
       } catch (requestError: any) {
+        if (!active || version !== requestVersion.current) return;
         console.error('Failed to fetch budget data', requestError);
         toast.error(requestError.response?.data?.error || 'Failed to load budget data.');
       } finally {
-        hasLoadedBudget.current = true;
-        setIsLoading(false);
+        if (active && version === requestVersion.current) {
+          hasLoadedBudget.current = true;
+          setIsLoading(false);
+        }
       }
     };
 
     fetchBudgetData();
+    return () => {
+      active = false;
+    };
   }, [refreshTick]);
 
   useEffect(() => {
@@ -328,7 +169,10 @@ function MonthlyBudgetPage() {
     };
   }, []);
 
-  const period = useMemo(() => getPayPeriod(parseInputDate(anchorDate), payDay), [anchorDate, payDay]);
+  const period = useMemo(
+    () => getPayPeriod(parseInputDate(anchorDate), payDay),
+    [anchorDate, payDay]
+  );
 
   const paymentsInPeriod = useMemo(() => {
     const occurrences: PaymentOccurrence[] = [];
@@ -368,7 +212,7 @@ function MonthlyBudgetPage() {
       .filter((payment) => payment.type === 'expense')
       .reduce((sum, payment) => sum + payment.amount, 0);
 
-    const outstandingExpenses =  paymentsInPeriod
+    const outstandingExpenses = paymentsInPeriod
       .filter((payment) => payment.type === 'expense' && !payment.isPaid)
       .reduce((sum, payment) => sum + payment.amount, 0);
 
@@ -376,7 +220,8 @@ function MonthlyBudgetPage() {
   }, [paymentsInPeriod]);
 
   const visiblePaymentsInPeriod = useMemo(
-    () => (showAllPayments ? paymentsInPeriod : paymentsInPeriod.filter((payment) => !payment.isPaid)),
+    () =>
+      showAllPayments ? paymentsInPeriod : paymentsInPeriod.filter((payment) => !payment.isPaid),
     [paymentsInPeriod, showAllPayments]
   );
   const hasPaidPaymentsInPeriod = useMemo(
@@ -399,7 +244,11 @@ function MonthlyBudgetPage() {
   const mobileWeekDays = useMemo(() => {
     const selectedDate = parseInputDate(mobileWeekAnchor);
     const clampedDate =
-      selectedDate < period.start ? period.start : selectedDate > period.end ? period.end : selectedDate;
+      selectedDate < period.start
+        ? period.start
+        : selectedDate > period.end
+          ? period.end
+          : selectedDate;
     const weekStart = getWeekStart(clampedDate);
 
     return Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
@@ -419,59 +268,66 @@ function MonthlyBudgetPage() {
     setType('expense');
   };
 
-  const handleAddPayment = (event: React.FormEvent) => {
-    const submitPayment = async () => {
-      event.preventDefault();
-      const parsedAmount = Number(amount);
+  const handleAddPayment = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (addPaymentPending.current) return;
+    const parsedAmount = Number(amount);
 
-      if (!title.trim() || Number.isNaN(parsedAmount) || parsedAmount <= 0) {
-        toast.error('Please enter a valid payment title and amount.');
-        return;
+    if (!title.trim() || !Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      toast.error('Please enter a valid payment title and amount.');
+      return;
+    }
+
+    addPaymentPending.current = true;
+    setIsAddSubmitting(true);
+    beginWrite();
+    try {
+      const selectedPaymentDate = kind === 'single' ? singleDate : recurringStartDate;
+      const payload =
+        kind === 'single'
+          ? {
+              title: title.trim(),
+              amount: parsedAmount,
+              date: singleDate,
+              type,
+              kind: 'single',
+            }
+          : {
+              title: title.trim(),
+              amount: parsedAmount,
+              type,
+              kind: 'recurring',
+              startDate: recurringStartDate,
+            };
+
+      const response = await apiClient.post('/api/budget/payments', payload);
+
+      const savedPayment = response.data.payment;
+      const nextPayment = normalizePayment(savedPayment);
+
+      if (!nextPayment) {
+        throw new Error('Failed to parse saved payment.');
       }
 
-      try {
-        const selectedPaymentDate = kind === 'single' ? singleDate : recurringStartDate;
-        const payload =
-          kind === 'single'
-            ? {
-                title: title.trim(),
-                amount: parsedAmount,
-                date: singleDate,
-                type,
-                kind: 'single'
-              }
-            : {
-                title: title.trim(),
-                amount: parsedAmount,
-                type,
-                kind: 'recurring',
-                startDate: recurringStartDate
-              };
-
-        const response = await apiClient.post('/api/budget/payments', payload);
-
-        const savedPayment = response.data.payment;
-        const nextPayment = normalizePayment(savedPayment);
-
-        if (!nextPayment) {
-          throw new Error('Failed to parse saved payment.');
-        }
-
-        setPayments((current) => [nextPayment, ...current]);
-        toast.success(
-          kind === 'single'
-            ? `${title.trim()} added for ${formatShortDateDisplay(parseInputDate(selectedPaymentDate))}.`
-            : `${title.trim()} starts on ${formatShortDateDisplay(parseInputDate(selectedPaymentDate))}.`
-        );
-        resetPaymentForm();
-        setIsAddPaymentModalOpen(false);
-      } catch (requestError: any) {
-        console.error('Failed to save payment', requestError);
-        toast.error(requestError.response?.data?.error || 'Failed to save payment.');
-      }
-    };
-
-    submitPayment();
+      setPayments((current) => [
+        nextPayment,
+        ...current.filter((payment) => payment.id !== nextPayment.id),
+      ]);
+      toast.success(
+        kind === 'single'
+          ? `${title.trim()} added for ${formatShortDateDisplay(parseInputDate(selectedPaymentDate))}.`
+          : `${title.trim()} starts on ${formatShortDateDisplay(parseInputDate(selectedPaymentDate))}.`
+      );
+      resetPaymentForm();
+      setIsAddPaymentModalOpen(false);
+    } catch (requestError: any) {
+      console.error('Failed to save payment', requestError);
+      toast.error(requestError.response?.data?.error || 'Failed to save payment.');
+    } finally {
+      addPaymentPending.current = false;
+      setIsAddSubmitting(false);
+      finishWrite();
+    }
   };
 
   const handleOpenAddPaymentModal = () => {
@@ -511,18 +367,22 @@ function MonthlyBudgetPage() {
       return;
     }
 
+    beginWrite();
     try {
       setIsSingleDeleteSubmitting(true);
 
       await apiClient.delete(`/api/budget/payments/${singleDeleteTarget.sourceId}`);
 
-      setPayments((current) => current.filter((payment) => payment.id !== singleDeleteTarget.sourceId));
+      setPayments((current) =>
+        current.filter((payment) => payment.id !== singleDeleteTarget.sourceId)
+      );
       toast.success('Payment removed.');
       setSingleDeleteTarget(null);
     } catch (requestError: any) {
       console.error('Failed to delete payment', requestError);
       toast.error(requestError.response?.data?.error || 'Failed to delete payment.');
     } finally {
+      finishWrite();
       setIsSingleDeleteSubmitting(false);
     }
   };
@@ -538,13 +398,16 @@ function MonthlyBudgetPage() {
       return;
     }
 
+    beginWrite();
     try {
       setIsRecurringDeleteSubmitting(true);
 
       if (mode === 'all') {
         await apiClient.delete(`/api/budget/payments/${recurringDeleteTarget.sourceId}`);
 
-        setPayments((current) => current.filter((payment) => payment.id !== recurringDeleteTarget.sourceId));
+        setPayments((current) =>
+          current.filter((payment) => payment.id !== recurringDeleteTarget.sourceId)
+        );
         toast.success('Recurring payment removed completely.');
       } else {
         const response = await apiClient.patch(
@@ -553,7 +416,9 @@ function MonthlyBudgetPage() {
         );
 
         if (response.data.deleted) {
-          setPayments((current) => current.filter((payment) => payment.id !== recurringDeleteTarget.sourceId));
+          setPayments((current) =>
+            current.filter((payment) => payment.id !== recurringDeleteTarget.sourceId)
+          );
           toast.success('Recurring payment removed completely.');
         } else {
           const updatedPayment = normalizePayment(response.data.payment);
@@ -578,6 +443,7 @@ function MonthlyBudgetPage() {
       console.error('Failed to update recurring payment', requestError);
       toast.error(requestError.response?.data?.error || 'Failed to update recurring payment.');
     } finally {
+      finishWrite();
       setIsRecurringDeleteSubmitting(false);
     }
   };
@@ -585,17 +451,22 @@ function MonthlyBudgetPage() {
   const handleToggleOccurrencePaid = async (payment: PaymentOccurrence) => {
     if (paidUpdatesInFlight.current.has(payment.id)) return;
     paidUpdatesInFlight.current.add(payment.id);
-    setUpdatingOccurrenceIds(current => ({ ...current, [payment.id]: true }));
+    setUpdatingOccurrenceIds((current) => ({ ...current, [payment.id]: true }));
+    beginWrite();
     try {
       await apiClient.patch(`/api/budget/payments/${payment.sourceId}/paid`, {
         date: payment.date,
-        paid: !payment.isPaid
+        paid: !payment.isPaid,
       });
 
       setPayments((current) =>
         current.map((existingPayment) => {
           if (existingPayment.id !== payment.sourceId) return existingPayment;
-          if (existingPayment.kind === 'recurring' && existingPayment.endDate && payment.date > existingPayment.endDate) {
+          if (
+            existingPayment.kind === 'recurring' &&
+            existingPayment.endDate &&
+            payment.date > existingPayment.endDate
+          ) {
             return existingPayment;
           }
           const paidDates = new Set(existingPayment.paidDates);
@@ -614,8 +485,9 @@ function MonthlyBudgetPage() {
       console.error('Failed to update paid status', requestError);
       toast.error(requestError.response?.data?.error || 'Failed to update paid status.');
     } finally {
+      finishWrite();
       paidUpdatesInFlight.current.delete(payment.id);
-      setUpdatingOccurrenceIds(current => {
+      setUpdatingOccurrenceIds((current) => {
         const next = { ...current };
         delete next[payment.id];
         return next;
@@ -632,18 +504,19 @@ function MonthlyBudgetPage() {
 
     const parsedAmount = Number(editAmount);
 
-    if (Number.isNaN(parsedAmount) || parsedAmount <= 0) {
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
       toast.error('Please enter a valid payment amount.');
       return;
     }
 
+    beginWrite();
     try {
       setIsEditSubmitting(true);
 
       const response = await apiClient.patch(`/api/budget/payments/${editTarget.sourceId}`, {
         amount: parsedAmount,
         scope: editTarget.kind === 'recurring' ? editScope : 'all',
-        date: editTarget.date
+        date: editTarget.date,
       });
       const updatedPayment = normalizePayment(response.data.payment);
 
@@ -651,9 +524,9 @@ function MonthlyBudgetPage() {
         throw new Error('Failed to parse updated payment.');
       }
 
-      setPayments((current) => current.map((payment) =>
-        payment.id === editTarget.sourceId ? updatedPayment : payment
-      ));
+      setPayments((current) =>
+        current.map((payment) => (payment.id === editTarget.sourceId ? updatedPayment : payment))
+      );
       toast.success(`${editTarget.title} amount updated.`);
       setEditTarget(null);
       setEditAmount('');
@@ -662,11 +535,13 @@ function MonthlyBudgetPage() {
       console.error('Failed to update payment amount', requestError);
       toast.error(requestError.response?.data?.error || 'Failed to update payment amount.');
     } finally {
+      finishWrite();
       setIsEditSubmitting(false);
     }
   };
 
   const handleCloseAddPaymentModal = () => {
+    if (addPaymentPending.current) return;
     resetPaymentForm();
     setIsAddPaymentModalOpen(false);
   };
@@ -679,9 +554,9 @@ function MonthlyBudgetPage() {
   const visibleDaySummaryPayments = useMemo(
     () =>
       daySummaryTarget
-        ? (showAllDaySummaryPayments
-            ? daySummaryTarget.payments
-            : daySummaryTarget.payments.filter((payment) => !payment.isPaid))
+        ? showAllDaySummaryPayments
+          ? daySummaryTarget.payments
+          : daySummaryTarget.payments.filter((payment) => !payment.isPaid)
         : [],
     [daySummaryTarget, showAllDaySummaryPayments]
   );
@@ -724,12 +599,15 @@ function MonthlyBudgetPage() {
   };
 
   return (
-    <section className="page-container monthly-budget-page" aria-labelledby="monthly-budget-heading">
+    <section
+      className="page-container monthly-budget-page"
+      aria-labelledby="monthly-budget-heading"
+    >
       <header className="page-heading">
         <div>
           <span className="page-eyebrow">A little space for you</span>
           <h1 id="monthly-budget-heading">Monthly budget</h1>
-        <p>Plan what’s coming in and going out, one pay period at a time.</p>
+          <p>Plan what’s coming in and going out, one pay period at a time.</p>
         </div>
         <PiggyBank size={34} aria-hidden="true" />
       </header>
@@ -754,7 +632,7 @@ function MonthlyBudgetPage() {
           <ChevronRight size={18} />
         </button>
       </div>
-      
+
       <div className="budget-summary">
         <div className="budget-stat-card">
           <h2>Balance</h2>
@@ -800,7 +678,11 @@ function MonthlyBudgetPage() {
         >
           <div className="payments-calendar-header">
             <h2>Weekly View</h2>
-            <button type="button" className="open-payment-modal-btn" onClick={handleOpenAddPaymentModal}>
+            <button
+              type="button"
+              className="open-payment-modal-btn"
+              onClick={handleOpenAddPaymentModal}
+            >
               Add Payment
             </button>
           </div>
@@ -816,7 +698,9 @@ function MonthlyBudgetPage() {
             </button>
             <div className="week-navigation-label" aria-live="polite">
               <span>Week</span>
-              <strong>{formatShortDateDisplay(mobileWeekStart)} to {formatShortDateDisplay(mobileWeekEnd)}</strong>
+              <strong>
+                {formatShortDateDisplay(mobileWeekStart)} to {formatShortDateDisplay(mobileWeekEnd)}
+              </strong>
             </div>
             <button
               type="button"
@@ -896,7 +780,11 @@ function MonthlyBudgetPage() {
               title={showAllPayments ? 'Show unpaid only' : 'View all payments'}
               disabled={!hasPaidPaymentsInPeriod}
             >
-              {showAllPayments ? <EyeSlash size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+              {showAllPayments ? (
+                <EyeSlash size={16} aria-hidden="true" />
+              ) : (
+                <Eye size={16} aria-hidden="true" />
+              )}
             </button>
           </div>
 
@@ -915,7 +803,9 @@ function MonthlyBudgetPage() {
             <p className="empty-state">Loading budget data...</p>
           ) : visiblePaymentsInPeriod.length === 0 ? (
             <p className="empty-state">
-              {showAllPayments ? 'No payments in this pay period yet.' : 'No unpaid payments in this pay period.'}
+              {showAllPayments
+                ? 'No payments in this pay period yet.'
+                : 'No unpaid payments in this pay period.'}
             </p>
           ) : (
             <ul>
@@ -943,7 +833,11 @@ function MonthlyBudgetPage() {
                       </button>
                       <button
                         type="button"
-                        className={payment.isPaid ? 'secondary-action-btn payment-status-btn unpaid' : 'payment-status-btn paid'}
+                        className={
+                          payment.isPaid
+                            ? 'secondary-action-btn payment-status-btn unpaid'
+                            : 'payment-status-btn paid'
+                        }
                         onClick={() => handleToggleOccurrencePaid(payment)}
                         disabled={!!updatingOccurrenceIds[payment.id]}
                         aria-label={
@@ -954,11 +848,13 @@ function MonthlyBudgetPage() {
                               : `Mark ${payment.title} as paid`
                         }
                       >
-                        {updatingOccurrenceIds[payment.id]
-                          ? 'Saving...'
-                          : payment.isPaid
-                            ? <QuestionLg size={14} />
-                            : <CheckLg size={14} />}
+                        {updatingOccurrenceIds[payment.id] ? (
+                          'Saving...'
+                        ) : payment.isPaid ? (
+                          <QuestionLg size={14} />
+                        ) : (
+                          <CheckLg size={14} />
+                        )}
                       </button>
                       <button
                         type="button"
@@ -968,7 +864,11 @@ function MonthlyBudgetPage() {
                             ? handleOpenRecurringDeleteModal(payment)
                             : handleOpenSingleDeleteModal(payment)
                         }
-                        aria-label={payment.kind === 'recurring' ? 'Delete recurring payment' : 'Delete payment'}
+                        aria-label={
+                          payment.kind === 'recurring'
+                            ? 'Delete recurring payment'
+                            : 'Delete payment'
+                        }
                       >
                         <Trash size={14} />
                       </button>
@@ -983,7 +883,11 @@ function MonthlyBudgetPage() {
         <section className="payments-calendar-card" ref={paymentsCalendarCardRef}>
           <div className="payments-calendar-header">
             <h2>Payments Calendar</h2>
-            <button type="button" className="open-payment-modal-btn" onClick={handleOpenAddPaymentModal}>
+            <button
+              type="button"
+              className="open-payment-modal-btn"
+              onClick={handleOpenAddPaymentModal}
+            >
               Add Payment
             </button>
           </div>
@@ -997,49 +901,56 @@ function MonthlyBudgetPage() {
                       {name}
                     </div>
                   ))}
-                  {getVisibleMonthGrid(year, month, period.start, period.end, paymentsByDay).map((cellDate) => {
-                    const key = toInputDate(cellDate);
-                    const inCurrentMonth = cellDate.getMonth() === month;
-                    const inPayPeriod = cellDate >= period.start && cellDate <= period.end;
-                    const dayPayments = paymentsByDay[key] ?? [];
-                    const isAnchorDate = key === anchorDate;
+                  {getVisibleMonthGrid(year, month, period.start, period.end, paymentsByDay).map(
+                    (cellDate) => {
+                      const key = toInputDate(cellDate);
+                      const inCurrentMonth = cellDate.getMonth() === month;
+                      const inPayPeriod = cellDate >= period.start && cellDate <= period.end;
+                      const dayPayments = paymentsByDay[key] ?? [];
+                      const isAnchorDate = key === anchorDate;
 
-                    return (
-                      <div className="calendar-day-wrapper" key={`${year}-${month}-${key}`}>
-                        <button
-                          type="button"
-                          className={`calendar-day${inCurrentMonth ? '' : ' muted'}${inPayPeriod ? ' in-period' : ''}${isAnchorDate ? ' is-selected' : ''}`}
-                          onClick={() => setAnchorDate(key)}
-                          aria-pressed={isAnchorDate}
-                          aria-label={`View pay period containing ${formatShortDateDisplay(cellDate)}`}
-                        >
-                          <span className="calendar-date-number">{cellDate.getDate()}</span>
-                          {dayPayments.slice(0, 2).map((payment) => (
-                            <span key={payment.id} className={`calendar-payment ${payment.type}${payment.isPaid ? ' paid' : ''}`}>
-                              {payment.title} ({formatCurrency(payment.amount)})
-                            </span>
-                          ))}
-                          {dayPayments.length > 2 && <span className="calendar-more">+{dayPayments.length - 2} more</span>}
-                        </button>
-                        {dayPayments.length > 0 && (
+                      return (
+                        <div className="calendar-day-wrapper" key={`${year}-${month}-${key}`}>
                           <button
                             type="button"
-                            className="calendar-summary-btn"
-                            onClick={() => {
-                              setDaySummaryTarget({
-                                date: key,
-                                payments: dayPayments
-                              });
-                              setShowAllDaySummaryPayments(false);
-                            }}
-                            aria-label={`View all payments for ${formatShortDateDisplay(cellDate)}`}
+                            className={`calendar-day${inCurrentMonth ? '' : ' muted'}${inPayPeriod ? ' in-period' : ''}${isAnchorDate ? ' is-selected' : ''}`}
+                            onClick={() => setAnchorDate(key)}
+                            aria-pressed={isAnchorDate}
+                            aria-label={`View pay period containing ${formatShortDateDisplay(cellDate)}`}
                           >
-                            View day
+                            <span className="calendar-date-number">{cellDate.getDate()}</span>
+                            {dayPayments.slice(0, 2).map((payment) => (
+                              <span
+                                key={payment.id}
+                                className={`calendar-payment ${payment.type}${payment.isPaid ? ' paid' : ''}`}
+                              >
+                                {payment.title} ({formatCurrency(payment.amount)})
+                              </span>
+                            ))}
+                            {dayPayments.length > 2 && (
+                              <span className="calendar-more">+{dayPayments.length - 2} more</span>
+                            )}
                           </button>
-                        )}
-                      </div>
-                    );
-                    })}
+                          {dayPayments.length > 0 && (
+                            <button
+                              type="button"
+                              className="calendar-summary-btn"
+                              onClick={() => {
+                                setDaySummaryTarget({
+                                  date: key,
+                                  payments: dayPayments,
+                                });
+                                setShowAllDaySummaryPayments(false);
+                              }}
+                              aria-label={`View all payments for ${formatShortDateDisplay(cellDate)}`}
+                            >
+                              View day
+                            </button>
+                          )}
+                        </div>
+                      );
+                    }
+                  )}
                 </div>
               </div>
             ))}
@@ -1067,6 +978,7 @@ function MonthlyBudgetPage() {
             <form className="payment-form" onSubmit={handleAddPayment}>
               <input
                 type="text"
+                aria-label="Payment name"
                 placeholder="Name"
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
@@ -1074,6 +986,7 @@ function MonthlyBudgetPage() {
               />
               <input
                 type="number"
+                aria-label="Payment amount"
                 inputMode="decimal"
                 min="0.01"
                 step="0.01"
@@ -1082,20 +995,29 @@ function MonthlyBudgetPage() {
                 onChange={(event) => setAmount(event.target.value)}
                 required
               />
-              
-              <SelectField aria-label="Payment type" value={type} onChange={(event) => setType(event.target.value as PaymentType)}>
+
+              <SelectField
+                aria-label="Payment type"
+                value={type}
+                onChange={(event) => setType(event.target.value as PaymentType)}
+              >
                 <option value="expense">Expense</option>
                 <option value="income">Income</option>
               </SelectField>
 
-              <SelectField aria-label="Payment recurrence" value={kind} onChange={(event) => setKind(event.target.value as PaymentKind)}>
+              <SelectField
+                aria-label="Payment recurrence"
+                value={kind}
+                onChange={(event) => setKind(event.target.value as PaymentKind)}
+              >
                 <option value="single">Single</option>
                 <option value="recurring">Recurring</option>
               </SelectField>
-              
+
               {kind === 'single' && (
                 <input
                   type="date"
+                  aria-label="Payment date"
                   value={singleDate}
                   onChange={(event) => setSingleDate(event.target.value)}
                   required
@@ -1104,16 +1026,24 @@ function MonthlyBudgetPage() {
               {kind === 'recurring' && (
                 <input
                   type="date"
+                  aria-label="Recurring payment start date"
                   value={recurringStartDate}
                   onChange={(event) => setRecurringStartDate(event.target.value)}
                   required
                 />
               )}
               <div className="payment-modal-actions">
-                <button type="button" className="secondary-action-btn" onClick={handleCloseAddPaymentModal}>
+                <button
+                  type="button"
+                  className="secondary-action-btn"
+                  onClick={handleCloseAddPaymentModal}
+                  disabled={isAddSubmitting}
+                >
                   Cancel
                 </button>
-                <button type="submit">Save Payment</button>
+                <button type="submit" disabled={isAddSubmitting}>
+                  {isAddSubmitting ? 'Saving...' : 'Save Payment'}
+                </button>
               </div>
             </form>
           </div>
@@ -1121,11 +1051,7 @@ function MonthlyBudgetPage() {
       )}
 
       {editTarget && (
-        <div
-          className="payment-modal-backdrop"
-          role="presentation"
-          onClick={handleCloseEditModal}
-        >
+        <div className="payment-modal-backdrop" role="presentation" onClick={handleCloseEditModal}>
           <div
             className="payment-modal recurring-delete-modal"
             role="dialog"
@@ -1142,12 +1068,16 @@ function MonthlyBudgetPage() {
                 <strong>{formatShortDateDisplay(parseInputDate(editTarget.date))}</strong>.
               </p>
               {editTarget.kind === 'recurring' && (
-                <p>Choose whether to update only this occurrence, this and future occurrences, or the whole series.</p>
+                <p>
+                  Choose whether to update only this occurrence, this and future occurrences, or the
+                  whole series.
+                </p>
               )}
             </div>
             <form className="payment-form edit-payment-form" onSubmit={handleSubmitEditAmount}>
               <input
                 type="number"
+                aria-label="Payment amount"
                 inputMode="decimal"
                 min="0.01"
                 step="0.01"
@@ -1157,7 +1087,11 @@ function MonthlyBudgetPage() {
                 required
               />
               {editTarget.kind === 'recurring' && (
-                <SelectField aria-label="Apply amount change to" value={editScope} onChange={(event) => setEditScope(event.target.value as EditScope)}>
+                <SelectField
+                  aria-label="Apply amount change to"
+                  value={editScope}
+                  onChange={(event) => setEditScope(event.target.value as EditScope)}
+                >
                   <option value="single-instance">Single Instance</option>
                   <option value="this-and-future">This and Future</option>
                   <option value="all">All Instances</option>
@@ -1200,7 +1134,10 @@ function MonthlyBudgetPage() {
             <div className="recurring-delete-copy">
               <p>
                 Choose how to remove <strong>{recurringDeleteTarget.title}</strong> from{' '}
-                <strong>{formatShortDateDisplay(parseInputDate(recurringDeleteTarget.date))}</strong>.
+                <strong>
+                  {formatShortDateDisplay(parseInputDate(recurringDeleteTarget.date))}
+                </strong>
+                .
               </p>
             </div>
             <div className="payment-modal-actions recurring-delete-actions">
@@ -1283,60 +1220,72 @@ function MonthlyBudgetPage() {
           role="presentation"
           onClick={handleCloseDaySummaryModal}
         >
-            <div
-              className="payment-modal day-summary-modal"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="day-summary-heading"
+          <div
+            className="payment-modal day-summary-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="day-summary-heading"
             onClick={(event) => event.stopPropagation()}
-            >
-              <div className="payment-modal-header">
-                <h2 id="day-summary-heading">
-                  Payments for {formatShortDateDisplay(parseInputDate(daySummaryTarget.date))}
-                </h2>
-                <button
-                  type="button"
-                  className="payments-visibility-btn"
-                  onClick={() => {
-                    if (hasPaidDaySummaryPayments) {
-                      setShowAllDaySummaryPayments((current) => !current);
-                    }
-                  }}
-                  aria-pressed={showAllDaySummaryPayments}
-                  aria-label={showAllDaySummaryPayments ? 'Show unpaid payments only' : 'Show all payments'}
-                  title={showAllDaySummaryPayments ? 'Show unpaid only' : 'View all payments'}
-                  disabled={!hasPaidDaySummaryPayments}
-                >
-                  {showAllDaySummaryPayments ? <EyeSlash size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
-                </button>
-              </div>
-              {visibleDaySummaryPayments.length === 0 ? (
-                <p className="empty-state">
-                  {showAllDaySummaryPayments ? 'No payments for this day.' : 'No unpaid payments for this day.'}
-                </p>
-              ) : (
-                <div className="day-summary-list">
-                  {visibleDaySummaryPayments.map((payment) => (
-                    <div key={`${payment.id}-summary`} className="day-summary-item">
-                      <div className={payment.isPaid ? 'payment-details paid' : 'payment-details'}>
-                        <strong>{payment.title}</strong>
-                        {payment.kind === 'recurring' && (
-                          <span className="payment-recurring-badge">Recurring monthly</span>
-                        )}
-                        <span>{formatShortDateDisplay(parseInputDate(payment.date))}</span>
-                      </div>
-                      <div>
-                        <span className={`payment-type ${payment.type}`}>{payment.type}</span>
-                        {payment.isPaid && <span className="payment-paid-badge">Paid</span>}
-                        <strong>{formatCurrency(payment.amount)}</strong>
-                      </div>
+          >
+            <div className="payment-modal-header">
+              <h2 id="day-summary-heading">
+                Payments for {formatShortDateDisplay(parseInputDate(daySummaryTarget.date))}
+              </h2>
+              <button
+                type="button"
+                className="payments-visibility-btn"
+                onClick={() => {
+                  if (hasPaidDaySummaryPayments) {
+                    setShowAllDaySummaryPayments((current) => !current);
+                  }
+                }}
+                aria-pressed={showAllDaySummaryPayments}
+                aria-label={
+                  showAllDaySummaryPayments ? 'Show unpaid payments only' : 'Show all payments'
+                }
+                title={showAllDaySummaryPayments ? 'Show unpaid only' : 'View all payments'}
+                disabled={!hasPaidDaySummaryPayments}
+              >
+                {showAllDaySummaryPayments ? (
+                  <EyeSlash size={16} aria-hidden="true" />
+                ) : (
+                  <Eye size={16} aria-hidden="true" />
+                )}
+              </button>
+            </div>
+            {visibleDaySummaryPayments.length === 0 ? (
+              <p className="empty-state">
+                {showAllDaySummaryPayments
+                  ? 'No payments for this day.'
+                  : 'No unpaid payments for this day.'}
+              </p>
+            ) : (
+              <div className="day-summary-list">
+                {visibleDaySummaryPayments.map((payment) => (
+                  <div key={`${payment.id}-summary`} className="day-summary-item">
+                    <div className={payment.isPaid ? 'payment-details paid' : 'payment-details'}>
+                      <strong>{payment.title}</strong>
+                      {payment.kind === 'recurring' && (
+                        <span className="payment-recurring-badge">Recurring monthly</span>
+                      )}
+                      <span>{formatShortDateDisplay(parseInputDate(payment.date))}</span>
                     </div>
-                  ))}
-                </div>
-              )}
-              <div className="payment-modal-actions">
-                <button type="button" className="secondary-action-btn" onClick={handleCloseDaySummaryModal}>
-                  Close
+                    <div>
+                      <span className={`payment-type ${payment.type}`}>{payment.type}</span>
+                      {payment.isPaid && <span className="payment-paid-badge">Paid</span>}
+                      <strong>{formatCurrency(payment.amount)}</strong>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="payment-modal-actions">
+              <button
+                type="button"
+                className="secondary-action-btn"
+                onClick={handleCloseDaySummaryModal}
+              >
+                Close
               </button>
             </div>
           </div>

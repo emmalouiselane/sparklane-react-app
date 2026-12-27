@@ -2,8 +2,9 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import MonthlyBudgetPage from '../pages/monthly-budget';
 import { apiClient } from '../helpers/auth';
+import { PAGE_ACTIVATED_EVENT } from '../helpers/page-refresh';
 
-jest.mock('../helpers/auth', () => ({ apiClient: { get: jest.fn(), patch: jest.fn() } }));
+jest.mock('../helpers/auth', () => ({ apiClient: { get: jest.fn(), patch: jest.fn(), post: jest.fn() } }));
 jest.mock('react-hot-toast', () => ({ __esModule: true, default: { success: jest.fn(), error: jest.fn() } }));
 const api = apiClient as jest.Mocked<typeof apiClient>;
 const originalResizeObserver = window.ResizeObserver;
@@ -99,4 +100,30 @@ test('overlapping paid-status responses preserve both occurrences and their pend
   fireEvent.click(screen.getByRole('button', { name: 'Show all payments' }));
   expect(screen.getAllByRole('button', { name: 'Mark Rent as unpaid' })).toHaveLength(2);
   expect(screen.queryByRole('button', { name: 'Mark Rent as paid' })).toBeNull();
+});
+
+
+test('adding a payment prevents duplicate submissions and ignores an older budget read', async () => {
+  api.get.mockResolvedValue({ data: { payDay: 1, payments: [] } });
+  render(<MonthlyBudgetPage />);
+  await act(async () => {});
+  let finishRead!: (value: any) => void;
+  api.get.mockImplementationOnce(() => new Promise(resolve => { finishRead = resolve; }));
+  act(() => { window.dispatchEvent(new CustomEvent(PAGE_ACTIVATED_EVENT, { detail: 'monthly-budget' })); });
+  fireEvent.click(screen.getAllByRole('button', { name: /Add Payment/i })[0]);
+  const dialog = screen.getByRole('dialog', { name: 'Add Payment' });
+  fireEvent.change(within(dialog).getByRole('textbox', { name: 'Payment name' }), { target: { value: 'Books' } });
+  fireEvent.change(within(dialog).getByRole('spinbutton', { name: 'Payment amount' }), { target: { value: '12' } });
+  let finishSave!: (value: any) => void;
+  api.post.mockImplementationOnce(() => new Promise(resolve => { finishSave = resolve; }));
+  const save = within(dialog).getByRole('button', { name: 'Save Payment' });
+  fireEvent.click(save);
+  fireEvent.submit(save.closest('form')!);
+  expect(api.post).toHaveBeenCalledTimes(1);
+  expect((save as HTMLButtonElement).disabled).toBe(true);
+  await act(async () => finishSave({ data: { payment: {
+    _id: 'books', title: 'Books', type: 'expense', kind: 'single', amount: 12, date: '2026-03-15', paidDates: [],
+  } } }));
+  await act(async () => finishRead({ data: { payDay: 1, payments: [] } }));
+  expect(screen.getByRole('button', { name: 'Edit Books' })).toBeTruthy();
 });

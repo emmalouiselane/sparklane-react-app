@@ -10,11 +10,11 @@ import { apiClient } from '../helpers/auth';
 import { useMealPlan } from '../hooks/use-meal-plan';
 import { getLocalDayBounds, toInputDate } from '../helpers/helper';
 import { useRefreshOnPageActivation } from '../helpers/page-refresh';
+import { Mood } from '../interfaces/CheckIn';
 
 import '../assets/styles/homepage.css';
 
 type ModuleTarget = 'my-week' | 'wellness' | 'recurring-routines' | 'meal-planner' | 'account-settings';
-type Mood = 'Very low' | 'Low' | 'Okay' | 'Good' | 'Great';
 interface HomepageProps {
   userId?: string;
   weeklyIntention?: string;
