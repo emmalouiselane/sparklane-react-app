@@ -1,0 +1,13 @@
+.app-dialog .app-dialog-shell {
+  width: calc(100% - 32px);
+  max-width: var(--app-dialog-width);
+  margin: 16px auto;
+  min-height: calc(100% - 32px);
+}
+
+.app-dialog .modal-content {
+  width: 100%;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}

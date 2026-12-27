@@ -11,6 +11,7 @@ import {
   Trash,
 } from 'react-bootstrap-icons';
 import toast from 'react-hot-toast';
+import AppDialog from '../components/app-dialog';
 import SelectField from '../components/select-field';
 
 import { apiClient } from '../helpers/auth';
@@ -959,18 +960,7 @@ function MonthlyBudgetPage() {
       </div>
 
       {isAddPaymentModalOpen && (
-        <div
-          className="payment-modal-backdrop"
-          role="presentation"
-          onClick={handleCloseAddPaymentModal}
-        >
-          <div
-            className="payment-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="add-payment-heading"
-            onClick={(event) => event.stopPropagation()}
-          >
+        <AppDialog contentClassName="payment-modal" labelledBy="add-payment-heading" onClose={handleCloseAddPaymentModal} dismissible={!isAddSubmitting}>
             <div className="payment-modal-header">
               <h2 id="add-payment-heading">Add Payment</h2>
             </div>
@@ -1046,19 +1036,11 @@ function MonthlyBudgetPage() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </AppDialog>
       )}
 
       {editTarget && (
-        <div className="payment-modal-backdrop" role="presentation" onClick={handleCloseEditModal}>
-          <div
-            className="payment-modal recurring-delete-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="edit-payment-heading"
-            onClick={(event) => event.stopPropagation()}
-          >
+        <AppDialog contentClassName="payment-modal" labelledBy="edit-payment-heading" onClose={handleCloseEditModal} dismissible={!isEditSubmitting}>
             <div className="payment-modal-header">
               <h2 id="edit-payment-heading">Edit Payment Amount</h2>
             </div>
@@ -1111,23 +1093,11 @@ function MonthlyBudgetPage() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </AppDialog>
       )}
 
       {recurringDeleteTarget && (
-        <div
-          className="payment-modal-backdrop"
-          role="presentation"
-          onClick={handleCloseRecurringDeleteModal}
-        >
-          <div
-            className="payment-modal recurring-delete-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="recurring-delete-heading"
-            onClick={(event) => event.stopPropagation()}
-          >
+        <AppDialog contentClassName="payment-modal recurring-delete-modal" labelledBy="recurring-delete-heading" onClose={handleCloseRecurringDeleteModal} dismissible={!isRecurringDeleteSubmitting} maxWidth={520}>
             <div className="payment-modal-header">
               <h2 id="recurring-delete-heading">Remove Recurring Payment</h2>
             </div>
@@ -1166,23 +1136,11 @@ function MonthlyBudgetPage() {
                 {isRecurringDeleteSubmitting ? 'Saving...' : 'Remove All'}
               </button>
             </div>
-          </div>
-        </div>
+        </AppDialog>
       )}
 
       {singleDeleteTarget && (
-        <div
-          className="payment-modal-backdrop"
-          role="presentation"
-          onClick={handleCloseSingleDeleteModal}
-        >
-          <div
-            className="payment-modal recurring-delete-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="single-delete-heading"
-            onClick={(event) => event.stopPropagation()}
-          >
+        <AppDialog contentClassName="payment-modal recurring-delete-modal" labelledBy="single-delete-heading" onClose={handleCloseSingleDeleteModal} dismissible={!isSingleDeleteSubmitting} maxWidth={520}>
             <div className="payment-modal-header">
               <h2 id="single-delete-heading">Remove Payment</h2>
             </div>
@@ -1210,23 +1168,11 @@ function MonthlyBudgetPage() {
                 {isSingleDeleteSubmitting ? 'Removing...' : 'Remove'}
               </button>
             </div>
-          </div>
-        </div>
+        </AppDialog>
       )}
 
       {daySummaryTarget && (
-        <div
-          className="payment-modal-backdrop"
-          role="presentation"
-          onClick={handleCloseDaySummaryModal}
-        >
-          <div
-            className="payment-modal day-summary-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="day-summary-heading"
-            onClick={(event) => event.stopPropagation()}
-          >
+        <AppDialog contentClassName="payment-modal day-summary-modal" labelledBy="day-summary-heading" onClose={handleCloseDaySummaryModal} maxWidth={640}>
             <div className="payment-modal-header">
               <h2 id="day-summary-heading">
                 Payments for {formatShortDateDisplay(parseInputDate(daySummaryTarget.date))}
@@ -1288,8 +1234,7 @@ function MonthlyBudgetPage() {
                 Close
               </button>
             </div>
-          </div>
-        </div>
+        </AppDialog>
       )}
     </section>
   );

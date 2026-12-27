@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ClockHistory, Trash } from 'react-bootstrap-icons';
 import toast from 'react-hot-toast';
+import AppDialog from '../components/app-dialog';
 
 import { apiClient } from '../helpers/auth';
 import { useRefreshOnPageActivation } from '../helpers/page-refresh';
@@ -335,18 +336,7 @@ function TimeLogsPage() {
       </section>
 
       {isWeekSummaryOpen && (
-        <div
-          className="time-log-modal-backdrop"
-          role="presentation"
-          onClick={() => setIsWeekSummaryOpen(false)}
-        >
-          <div
-            className="time-log-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="week-summary-heading"
-            onClick={(event) => event.stopPropagation()}
-          >
+        <AppDialog contentClassName="time-log-modal" labelledBy="week-summary-heading" onClose={() => setIsWeekSummaryOpen(false)} maxWidth={560}>
             <div className="time-log-day-header">
               <button
                 type="button"
@@ -396,8 +386,7 @@ function TimeLogsPage() {
                 </div>
               </>
             )}
-          </div>
-        </div>
+        </AppDialog>
       )}
     </section>
   );
