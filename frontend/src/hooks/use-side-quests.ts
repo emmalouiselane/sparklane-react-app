@@ -44,7 +44,7 @@ export function useSideQuests(pauseRefresh = false) {
   const [data, setData] = useState<SideQuestsSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [status, setStatus] = useState('');
+  const [notice, setNotice] = useState<{ message: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const busyRef = useRef(false);
@@ -60,10 +60,10 @@ export function useSideQuests(pauseRefresh = false) {
   }, []);
 
   useEffect(() => {
-    if (!status || busy) return;
-    const timeoutId = window.setTimeout(() => setStatus(''), SUCCESS_MESSAGE_DURATION);
+    if (!notice || busy) return;
+    const timeoutId = window.setTimeout(() => setNotice(null), SUCCESS_MESSAGE_DURATION);
     return () => window.clearTimeout(timeoutId);
-  }, [status, busy]);
+  }, [notice, busy]);
 
   const load = useCallback(async () => {
     const sequence = ++loadSequence.current;
@@ -96,7 +96,7 @@ export function useSideQuests(pauseRefresh = false) {
     busyRef.current = true;
     setBusy(true);
     setError('');
-    setStatus('');
+    setNotice(null);
     ++loadSequence.current;
     try {
       const response = await request();
@@ -110,7 +110,7 @@ export function useSideQuests(pauseRefresh = false) {
             : current
         );
       }
-      setStatus(success);
+      setNotice({ message: success });
       await load();
       return true;
     } catch (requestError) {
@@ -189,7 +189,7 @@ export function useSideQuests(pauseRefresh = false) {
     busyRef.current = true;
     setBusy(true);
     setError('');
-    setStatus('');
+    setNotice(null);
     try {
       const response = await apiClient.get(`${API_PATH}/export`);
       const url = URL.createObjectURL(
@@ -203,9 +203,10 @@ export function useSideQuests(pauseRefresh = false) {
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       if (mounted.current)
-        setStatus(
-          'Your Side Quests download is ready. It contains any private reflections you saved.'
-        );
+        setNotice({
+          message:
+            'Your Side Quests download is ready. It contains any private reflections you saved.',
+        });
     } catch (requestError) {
       if (mounted.current)
         setError(
@@ -221,7 +222,7 @@ export function useSideQuests(pauseRefresh = false) {
     data,
     loading,
     error,
-    status,
+    status: notice?.message || '',
     busy,
     loadingMore,
     load,

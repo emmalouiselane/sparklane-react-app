@@ -6,6 +6,11 @@ const { Profile, Quest, Entry } = require('../models/side-quests');
 const router = require('../routes/side-quests');
 const { sanitizeUser } = require('../middleware/auth');
 const AuthAccount = require('../models/auth-account');
+const {
+  getOrCreateProfile,
+  getProgressWithAchievements,
+  insertOnce,
+} = require('./side-quests-store');
 const handler = (path, method) =>
   router.stack.find((layer) => layer.route?.path === path && layer.route.methods[method]).route
     .stack[0].handle;
@@ -183,7 +188,6 @@ test('records a stopped recovery quest for the session owner and keeps previousl
       reflections: 0,
     },
   ]);
-  t.mock.method(Entry, 'exists', async () => false);
   let writes = 0;
   t.mock.method(Entry, 'updateOne', async (filter, update, options) => {
     writes++;
@@ -250,7 +254,6 @@ test('another user cannot record a private custom quest or remove its reflection
 
 test('strengthening without an agreed plan can be adapted or stopped but not recorded as performed', async (t) => {
   mockProgress(t);
-  t.mock.method(Entry, 'exists', async () => false);
   t.mock.method(Entry, 'updateOne', async () =>
     assert.fail('unapproved strengthening must not be recorded as performed')
   );
@@ -264,4 +267,140 @@ test('strengthening without an agreed plan can be adapted or stopped but not rec
   );
   assert.equal(res.code, 400);
   assert.match(res.body.error, /physiotherapist/);
+});
+
+test('reading unchanged progress does not rewrite the profile', async (t) => {
+  const profile = mockProgress(t);
+  t.mock.method(Profile, 'findOneAndUpdate', async () =>
+    assert.fail('unchanged progress should be read-only')
+  );
+  const result = await getProgressWithAchievements('owner');
+  assert.equal(result.profile, profile);
+  assert.equal(result.stats.total, 0);
+});
+
+test('concurrent first visits recover the same profile after a duplicate insert', async (t) => {
+  let reads = 0;
+  const profile = { userId: 'owner', achievements: [] };
+  t.mock.method(Profile, 'findOne', async (filter) => {
+    assert.deepEqual(filter, { userId: 'owner' });
+    return ++reads === 1 ? null : profile;
+  });
+  t.mock.method(Profile, 'findOneAndUpdate', async () => {
+    throw { code: 11000 };
+  });
+  assert.equal(await getOrCreateProfile('owner'), profile);
+});
+
+test('changed content under a previously saved entry ID returns a conflict', async (t) => {
+  t.mock.method(Entry, 'findOne', async () => entry());
+  t.mock.method(Entry, 'updateOne', async () =>
+    assert.fail('saved entries must not be overwritten')
+  );
+  const res = response();
+  await handler('/entries', 'post')(
+    {
+      user: { googleId: 'owner' },
+      body: { ...entry(), note: 'Edited after the response was lost.' },
+    },
+    res
+  );
+  assert.equal(res.code, 409);
+  assert.match(res.body.error, /already saved with different details/);
+});
+
+test('concurrent retries compare their payload after a matched update or duplicate insert', async () => {
+  const filter = { userId: 'owner', id: 'moment-12345' };
+  let duplicate = false;
+  const model = {
+    async updateOne(query, update, options) {
+      assert.deepEqual(query, filter);
+      assert.equal(options.upsert, true);
+      if (duplicate) throw { code: 11000 };
+      return { matchedCount: 1 };
+    },
+    async findOne(query) {
+      assert.deepEqual(query, filter);
+      return { note: 'Saved', symptoms: ['fatigue'] };
+    },
+  };
+  for (const retry of [false, true]) {
+    duplicate = retry;
+    assert.equal(
+      await insertOnce(model, filter, { note: 'Saved' }, { note: 'Saved', symptoms: ['fatigue'] }),
+      true
+    );
+    assert.equal(
+      await insertOnce(
+        model,
+        filter,
+        { note: 'Different' },
+        { note: 'Different', symptoms: ['fatigue'] }
+      ),
+      false
+    );
+  }
+});
+
+test('journal lookahead returns accurate page boundaries and always scopes the owner', async (t) => {
+  let rows = [];
+  t.mock.method(Entry, 'find', (filter) => {
+    assert.deepEqual(filter, { userId: 'owner' });
+    return {
+      sort() {
+        return this;
+      },
+      limit(value) {
+        assert.equal(value, 31);
+        return this;
+      },
+      async lean() {
+        return rows;
+      },
+    };
+  });
+  for (const count of [0, 30, 31]) {
+    rows = Array.from({ length: count }, (_, id) => ({ id }));
+    const res = response();
+    await handler('/entries', 'get')({ user: { googleId: 'owner' }, query: {} }, res);
+    assert.equal(res.code, 200);
+    assert.equal(res.body.entries.length, Math.min(count, 30));
+    assert.equal(res.body.hasMore, count > 30);
+  }
+});
+
+test('invalid journal cursors are rejected before querying the database', async (t) => {
+  t.mock.method(Entry, 'find', () => assert.fail('invalid cursors must not reach the database'));
+  for (const before of ['', 'not-an-id', { $ne: '' }]) {
+    const res = response();
+    await handler('/entries', 'get')({ user: { googleId: 'owner' }, query: { before } }, res);
+    assert.equal(res.code, 400);
+  }
+});
+
+test('custom quests persist the outdoor flag for sensory-led recommendations', async (t) => {
+  mockProgress(t);
+  t.mock.method(Quest, 'findOne', async () => null);
+  t.mock.method(Quest, 'updateOne', async (filter, update) => {
+    assert.deepEqual(filter, { userId: 'owner', id: 'my-garden-quest' });
+    assert.equal(update.$setOnInsert.outdoor, true);
+    return { matchedCount: 0 };
+  });
+  const res = response();
+  await handler('/quests', 'post')(
+    {
+      user: { googleId: 'owner' },
+      body: {
+        id: 'my-garden-quest',
+        title: 'Notice a garden bird',
+        description: '',
+        adaptation: '',
+        category: 'discovery',
+        capacity: 'low',
+        outdoor: true,
+      },
+    },
+    res
+  );
+  assert.equal(res.code, 200);
 });
