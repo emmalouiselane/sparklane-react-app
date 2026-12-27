@@ -4,7 +4,7 @@
   "description": "Backend API for Sparklane PA",
   "main": "server.js",
   "engines": {
-    "node": "^26.15.1"
+    "node": "^26.15.0"
   },
   "packageManager": "npm@11.21.3",
   "scripts": {
