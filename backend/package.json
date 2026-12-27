@@ -3,6 +3,10 @@
   "version": "2.0.0",
   "description": "Backend API for Sparklane PA",
   "main": "server.js",
+  "engines": {
+    "node": "^26.15.1"
+  },
+  "packageManager": "npm@11.21.3",
   "scripts": {
     "test": "node --test lib/*.test.js",
     "start": "node server.js",
@@ -12,12 +16,12 @@
   "dependencies": {
     "cors": "^2.8.5",
     "csurf": "^1.11.0",
-    "dotenv": "^16.3.1",
+    "dotenv": "^16.6.1",
     "express": "^4.22.3",
-    "express-rate-limit": "^8.7.1",
+    "express-rate-limit": "^8.7.6",
     "express-session": "^1.19.0",
     "googleapis": "^183.0.0",
-    "helmet": "^7.1.0",
+    "helmet": "^7.2.0",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^9.13.6",
     "morgan": "^1.12.1",
@@ -25,7 +29,15 @@
     "passport-google-oauth20": "^2.0.0",
     "uuid": "^14.0.3"
   },
+  "overrides": {
+    "csurf": {
+      "cookie": "^0.7.2"
+    },
+    "nodemon": {
+      "minimatch": "^11.0.21"
+    }
+  },
   "devDependencies": {
-    "nodemon": "^3.0.2"
+    "nodemon": "^3.1.14"
   }
 }

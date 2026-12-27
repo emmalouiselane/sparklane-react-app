@@ -13,12 +13,13 @@ beforeEach(() => {
   records = [];
   api.get.mockImplementation(async () => ({ data: { todos: records.map(record => ({ ...record })) } }));
   api.post.mockImplementation(async (_url, payload) => {
-    const record = { _id: 'task-1', completed: false, createdAt: '2026-12-21', updatedAt: '2026-12-21', ...payload };
+    const task = payload as Omit<Todo, '_id' | 'completed' | 'createdAt' | 'updatedAt'>;
+    const record = { _id: 'task-1', completed: false, createdAt: '2026-12-21', updatedAt: '2026-12-21', ...task };
     records.push(record);
     return { data: { todo: record } };
   });
   api.put.mockImplementation(async (_url, payload) => {
-    records[0] = { ...records[0], ...payload };
+    records[0] = { ...records[0], ...(payload as Partial<Todo>) };
     return { data: { todo: records[0] } };
   });
 });

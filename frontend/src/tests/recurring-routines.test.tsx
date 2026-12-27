@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import RecurringRoutines from '../components/recurring-routines';
 import { apiClient } from '../helpers/auth';
 
@@ -7,25 +7,32 @@ jest.mock('../helpers/auth', () => ({ apiClient: { get: jest.fn(), patch: jest.f
 jest.mock('react-hot-toast', () => ({ __esModule: true, default: { success: jest.fn(), error: jest.fn() } }));
 const api = apiClient as jest.Mocked<typeof apiClient>;
 
-test('yesterday’s completed step starts unchecked and saves today’s completion', async () => {
-  const now = new Date();
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  const routine = { _id: 'routine', title: 'Morning', days: [0, 1, 2, 3, 4, 5, 6], time: '08:30', steps: [{ _id: 'step', title: 'Pack lunch', completedOn: '2000-01-01' }] };
-  api.get.mockResolvedValue({ data: { routines: [routine] } });
-  api.patch.mockResolvedValue({ data: { routine: { ...routine, steps: [{ ...routine.steps[0], completedOn: today }] } } });
-  render(<RecurringRoutines todayOnly />);
-  const checkbox = await screen.findByRole('checkbox', { name: 'Pack lunch' });
-  expect((checkbox as HTMLInputElement).checked).toBe(false);
-  fireEvent.click(checkbox);
-  await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/api/routines/routine/steps/step', { date: today, completed: true }));
-  await screen.findByText('1 of 1 done today — all done!');
-  expect((checkbox as HTMLInputElement).checked).toBe(true);
+beforeEach(() => {
+  jest.useFakeTimers('modern');
+  jest.setSystemTime(new Date(2026, 11, 21, 12));
+});
+afterEach(() => {
+  jest.useRealTimers();
+  jest.resetAllMocks();
 });
 
-test('homepage view only shows today’s scheduled routines', async () => {
-  const anotherDay = (new Date().getDay() + 1) % 7;
-  api.get.mockResolvedValue({ data: { routines: [{ _id: 'later', title: 'Later routine', days: [anotherDay], time: '', steps: [] }] } });
+test('a check-in from yesterday does not complete today and today saves independently', async () => {
+  const habit = { _id: 'walk', name: 'Walk', days: Array(7).fill(false), checkInDates: ['2026-12-20'] };
+  api.get.mockResolvedValue({ data: { habits: [habit] } });
+  api.patch.mockResolvedValue({ data: { habit: { ...habit, checkInDates: ['2026-12-20', '2026-12-21'] } } });
   render(<RecurringRoutines todayOnly />);
-  await screen.findByText(/No routines scheduled for today/);
-  expect(screen.queryByText('Later routine')).toBeNull();
+  const monday = await screen.findByRole('button', { name: 'Walk, Monday: not done' });
+  expect(monday.getAttribute('aria-pressed')).toBe('false');
+  await act(async () => { monday.click(); });
+  await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/api/habits/walk/days/0', { dateKey: '2026-12-21', completed: true }));
+  expect((await screen.findByRole('button', { name: 'Walk, Monday: done' })).getAttribute('aria-pressed')).toBe('true');
+});
+
+test('the empty homepage habits card links to the full habits module', async () => {
+  api.get.mockResolvedValue({ data: { habits: [] } });
+  const openHabits = jest.fn();
+  render(<RecurringRoutines todayOnly onViewHabits={openHabits} />);
+  await screen.findByText('Add a habit that feels right for you.');
+  fireEvent.click(screen.getByRole('button', { name: /View habits/ }));
+  expect(openHabits).toHaveBeenCalledTimes(1);
 });

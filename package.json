@@ -3,6 +3,10 @@
   "version": "2.0.0",
   "description": "Full-stack Node.js app with React frontend",
   "main": "backend/server.js",
+  "engines": {
+    "node": "^26.15.1"
+  },
+  "packageManager": "npm@11.21.3",
   "scripts": {
     "dev": "concurrently \"npm run server\" \"npm run client\"",
     "server": "cd backend && npm run dev",
@@ -15,6 +19,6 @@
   "author": "",
   "license": "MIT",
   "devDependencies": {
-    "concurrently": "^8.2.2"
+    "concurrently": "^10.1.0"
   }
 }

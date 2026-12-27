@@ -30,6 +30,16 @@ sparklane-react-app/
 
 ## Installation
 
+Use Node.js **26.15.1 or a newer 26.x release** and npm **11.21.3** for the root project, backend and frontend. The runtime requirement is declared in all three package manifests; `.nvmrc` and `.node-version` select the tested local version. With nvm installed, run `nvm install 26.15.1` and `nvm use 26.15.1` before installing dependencies.
+
+Package installs enforce the declared Node version through each project's `.npmrc`; switch runtimes before running npm commands. The frontend keeps Create React App's build/test commands, with TypeScript 5.9 explicitly selected for its Node 26 typings. A migration to a newer build system is separate from this runtime update.
+
+The dependency audit after this upgrade reports no findings in the root or backend, and 16 moderate findings in the frontend's Create React App dependency tree, with no high or critical findings. Resolving the remaining frontend advisories requires replacing or migrating older build-tool dependencies; avoid `npm audit fix --force`, which can install incompatible tooling.
+
+For Railway, use the same Node 26 release for both services. Railpack reads `engines.node` from the service's package manifest. Remove an older `RAILPACK_NODE_VERSION` override or update it to `26.15.1`, because that setting takes precedence. Existing Nixpacks services should likewise update any `NIXPACKS_NODE_VERSION` override. Rebuild and redeploy each service after updating its runtime; confirm the Node version in its build/startup logs.
+
+Run `npm run typecheck` in `frontend` to check TypeScript independently of its production build.
+
 1. Install all dependencies for the entire project:
 ```bash
 npm run install-all

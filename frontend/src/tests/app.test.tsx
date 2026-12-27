@@ -3,15 +3,15 @@ import App from '../App';
 import { apiClient } from '../helpers/auth';
 import { useAuthContext } from '../contexts/auth-context';
 
-jest.mock('./helpers/auth', () => ({ apiClient: { get: jest.fn(), put: jest.fn() } }));
-jest.mock('./contexts/auth-context', () => ({
+jest.mock('../helpers/auth', () => ({ apiClient: { get: jest.fn(), put: jest.fn() } }));
+jest.mock('../contexts/auth-context', () => ({
   AuthProvider: ({ children }: any) => children,
   useAuthContext: jest.fn(),
 }));
 jest.mock('react-hot-toast', () => ({ __esModule: true, default: { success: jest.fn(), error: jest.fn() }, Toaster: () => null }));
-jest.mock('./components/Header', () => () => null);
-jest.mock('./components/Footer', () => () => null);
-jest.mock('./pages/homepage', () => () => <p>Home content</p>);
+jest.mock('../components/Header', () => () => null);
+jest.mock('../components/Footer', () => () => null);
+jest.mock('../pages/homepage', () => () => <p>Home content</p>);
 
 const api = apiClient as jest.Mocked<typeof apiClient>;
 const auth = useAuthContext as jest.Mock;
@@ -31,29 +31,29 @@ test('continues saving and retains the plan when navigating to another module', 
   api.put.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
   render(<App />);
   fireEvent.click(screen.getByRole('button', { name: 'Meals & Home' }));
-  fireEvent.change(await screen.findByLabelText('Day 1'), { target: { value: 'Pasta' } });
+  fireEvent.change(await screen.findByLabelText('Monday dinner'), { target: { value: 'Pasta' } });
   fireEvent.click(screen.getByRole('button', { name: 'Today' }));
-  expect(screen.queryByRole('heading', { name: 'Meals & Home' })).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'Meals & home' })).toBeNull();
   await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
   fireEvent.click(screen.getByRole('button', { name: 'Meals & Home', hidden: false }));
-  fireEvent.change(screen.getByLabelText('Your go-to meal'), { target: { value: 'Toast' } });
+  fireEvent.change(screen.getByLabelText('Usual breakfast'), { target: { value: 'Toast' } });
   fireEvent.click(screen.getByRole('button', { name: 'Today' }));
   await act(async () => finish({ data: { revision: 1 } }));
   await waitFor(() => expect(api.put).toHaveBeenCalledTimes(2));
-  expect(api.put.mock.calls[1][1]).toEqual(expect.objectContaining({ revision: 1, plan: expect.objectContaining({ backup: 'Toast', meals: { 'day-1': 'Pasta' } }) }));
+  expect(api.put.mock.calls[1][1]).toEqual(expect.objectContaining({ revision: 1, plan: expect.objectContaining({ breakfast: 'Toast', meals: { 'day-1': 'Pasta' } }) }));
   fireEvent.click(screen.getByRole('button', { name: 'Meals & Home', hidden: false }));
-  expect((screen.getByLabelText('Day 1') as HTMLInputElement).value).toBe('Pasta');
+  expect((screen.getByLabelText('Monday dinner') as HTMLInputElement).value).toBe('Pasta');
   expect(api.get).toHaveBeenCalledTimes(1);
 });
 
 test('clears the retained meal plan when the signed-in account changes', async () => {
   const view = render(<App />);
   fireEvent.click(screen.getByRole('button', { name: 'Meals & Home' }));
-  fireEvent.change(await screen.findByLabelText('Day 1'), { target: { value: 'Private dinner' } });
+  fireEvent.change(await screen.findByLabelText('Monday dinner'), { target: { value: 'Private dinner' } });
   auth.mockReturnValue(account('other-owner'));
   view.rerender(<App />);
   fireEvent.click(screen.getByRole('button', { name: 'Meals & Home' }));
-  expect((await screen.findByLabelText('Day 1') as HTMLInputElement).value).toBe('');
+  expect((await screen.findByLabelText('Monday dinner') as HTMLInputElement).value).toBe('');
   expect(api.get).toHaveBeenCalledTimes(2);
   expect(api.put).not.toHaveBeenCalled();
 });

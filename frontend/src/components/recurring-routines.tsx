@@ -100,7 +100,7 @@ export default function RecurringRoutines({ todayOnly = false, onViewHabits }: P
         if (item._id !== habit._id) return item;
         // Responses for different days may arrive in reverse order. Merge only
         // this request's date so an older response cannot undo another save.
-        const checkIns = new Set(item.checkInDates ?? response.data.habit.checkInDates ?? []);
+        const checkIns = new Set<string>(item.checkInDates ?? response.data.habit.checkInDates ?? []);
         if (completed) checkIns.add(weekKeys[dayIndex]);
         else checkIns.delete(weekKeys[dayIndex]);
         const checkInDates = Array.from(checkIns).sort();
