@@ -24,8 +24,12 @@ export default function Collections({
             <article className="sq-collection-card" key={collection.id}>
               <div className="sq-collection-art">
                 <Icon name={collection.icon} size={54} />
-                <span className="sq-art-spark sq-spark-one">✧</span>
-                <span className="sq-art-spark sq-spark-two">✧</span>
+                <span className="sq-art-spark sq-spark-one" aria-hidden="true">
+                  ✧
+                </span>
+                <span className="sq-art-spark sq-spark-two" aria-hidden="true">
+                  ✧
+                </span>
               </div>
               <h3>{collection.title}</h3>
               <p>{collection.description}</p>

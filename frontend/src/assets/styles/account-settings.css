@@ -151,10 +151,6 @@
     align-items: center;
     justify-items: start;
 
-    p {
-      margin: 0 8px 0 0 !important;
-    }
-
   }
 }
 

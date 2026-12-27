@@ -21,6 +21,14 @@ import {
   Symptom,
 } from '../../interfaces/SideQuests';
 import { Icon, CATEGORY_ICONS } from './quest-visuals';
+
+const SUBMIT_LABELS = {
+  preferences: 'Save preferences',
+  custom: 'Create my quest',
+  quest: 'Save this moment',
+  reflection: 'Save reflection',
+};
+
 export default function SideQuestDialog({
   dialog,
   data,
@@ -393,15 +401,7 @@ export default function SideQuestDialog({
             className="sq-primary"
             disabled={busy || (isJoint && !data.profile.physioAgreed && outcome === 'as-planned')}
           >
-            {busy
-              ? 'Saving…'
-              : dialog.type === 'preferences'
-                ? 'Save preferences'
-                : dialog.type === 'custom'
-                  ? 'Create my quest'
-                  : selectedQuest
-                    ? 'Save this moment'
-                    : 'Save reflection'}
+            {busy ? 'Saving…' : SUBMIT_LABELS[dialog.type]}
             <Check2 aria-hidden="true" />
           </button>
         </div>

@@ -530,8 +530,9 @@ const TodoList: React.FC<TodoListProps> = ({ heading, eyebrow, subtitle, inlineE
             </Form.Group>
 
             <Form.Group className="mb-3">
-              <Form.Label>Priority</Form.Label>
+              <Form.Label htmlFor={`${pageModuleId}-todo-priority`}>Priority</Form.Label>
               <SelectField
+                id={`${pageModuleId}-todo-priority`}
                 className="form-select"
                 name="priority"
                 value={formData.priority}

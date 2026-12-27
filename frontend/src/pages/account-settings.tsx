@@ -242,9 +242,7 @@ function AccountSettingsPage() {
         {error && <p className="settings-error">{error}</p>}
 
         <label className="settings-field pay-day" htmlFor="settings-pay-day">
-          <p>
-            Pay day:
-          </p>
+          <span>Pay day:</span>
 
           <SelectField
             wrapperClassName="settings-pay-day-select"

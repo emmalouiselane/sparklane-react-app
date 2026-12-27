@@ -1083,12 +1083,12 @@ function MonthlyBudgetPage() {
                 required
               />
               
-              <SelectField value={type} onChange={(event) => setType(event.target.value as PaymentType)}>
+              <SelectField aria-label="Payment type" value={type} onChange={(event) => setType(event.target.value as PaymentType)}>
                 <option value="expense">Expense</option>
                 <option value="income">Income</option>
               </SelectField>
 
-              <SelectField value={kind} onChange={(event) => setKind(event.target.value as PaymentKind)}>
+              <SelectField aria-label="Payment recurrence" value={kind} onChange={(event) => setKind(event.target.value as PaymentKind)}>
                 <option value="single">Single</option>
                 <option value="recurring">Recurring</option>
               </SelectField>
@@ -1157,7 +1157,7 @@ function MonthlyBudgetPage() {
                 required
               />
               {editTarget.kind === 'recurring' && (
-                <SelectField value={editScope} onChange={(event) => setEditScope(event.target.value as EditScope)}>
+                <SelectField aria-label="Apply amount change to" value={editScope} onChange={(event) => setEditScope(event.target.value as EditScope)}>
                   <option value="single-instance">Single Instance</option>
                   <option value="this-and-future">This and Future</option>
                   <option value="all">All Instances</option>

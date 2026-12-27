@@ -113,6 +113,7 @@ test('validates untrusted side-quests input and requires a plan when enabling ph
   assert.equal(validateEntry({ ...entry(), capacity: null, outcome: 'adapted' }), null);
   for (const patch of [
     { id: { $ne: '' } },
+    { id: 'constructor' },
     { outcome: 'push-harder' },
     { symptoms: ['unknown'] },
     { note: 'x'.repeat(1001) },

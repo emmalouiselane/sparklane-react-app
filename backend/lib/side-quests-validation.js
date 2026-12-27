@@ -9,7 +9,10 @@ const {
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isText = (value, max) => typeof value === 'string' && value.length <= max;
-const isSideQuestId = (value) => typeof value === 'string' && /^[a-zA-Z0-9-]{8,80}$/.test(value);
+const isSideQuestId = (value) =>
+  typeof value === 'string' &&
+  /^[a-zA-Z0-9-]{8,80}$/.test(value) &&
+  !Object.prototype.hasOwnProperty.call(Object.prototype, value);
 
 function validateProfile(body) {
   if (

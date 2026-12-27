@@ -156,7 +156,11 @@ Side Quests data is scoped to the authenticated account. The `SideQuestsProfile`
 
 Optional symptom notes are personal health information; apply your existing database access controls and backup arrangements. Journal reflections can be removed without revoking achievements; custom quests can be archived without losing history. **Journal → Download all your Side Quests** exports the full history, including older entries and archived quests, as `my-side-quests.json`. The displayed journal loads older entries on request. Activity submissions use stable request IDs and unique account/ID indexes so retries do not double-count moments. Achievements use additive atomic updates, so concurrent sessions cannot overwrite earlier unlocks.
 
+The page at `frontend/src/pages/side-quests.tsx` coordinates navigation and filtering. Feature components live in `frontend/src/components/side-quests`, and `use-side-quests.ts` owns requests, journal pagination, and save feedback. The backend route delegates progress and idempotent writes to `backend/lib/side-quests-store.js`; validation and model enums share `side-quests-config.js`. Interests personalise the custom-quest prompt. Custom quests can be marked as outdoor so the sensory check-in can filter them, too. Refreshes retain opened journal pages when their history overlaps, and failures after a successful save remain visible.
+
 Run `npm test -- --watchAll=false --runInBand` and `npm run typecheck` in `frontend`, and `npm test` in `backend` to verify the module alongside the existing app.
+
+Set `SAVE_LOGIC_TEST_MONGODB_URI` to a test MongoDB server to also verify concurrent Side Quests submissions and lifetime unlocks against a real database. The integration test creates and removes its own isolated database and does not require transactions.
 
 ## Google OAuth security configuration
 

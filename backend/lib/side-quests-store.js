@@ -44,7 +44,13 @@ async function getProgressStats(userId) {
       },
     },
   ]);
-  const stats = { total: 0, adapted: 0, reflections: 0, categories: {}, perQuest: {} };
+  const stats = {
+    total: 0,
+    adapted: 0,
+    reflections: 0,
+    categories: {},
+    perQuest: Object.create(null),
+  };
   for (const row of groups) {
     if (row._id.kind === 'quest') {
       stats.total += row.count;
