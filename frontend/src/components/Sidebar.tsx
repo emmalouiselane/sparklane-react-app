@@ -14,6 +14,7 @@ import {
 
 import { SidebarModuleId } from '../config/modules';
 import { SidebarProps } from '../interfaces/SidebarProps';
+import BrandMark from './brand-mark';
 
 import '../assets/styles/sidebar.css';
 
@@ -149,7 +150,7 @@ function Sidebar({
           onClick={() => onSelectModule('home')}
           aria-label="Sparklane Today"
         >
-          <img src="/sparklane-mark.png" alt="" aria-hidden="true" className="sidebar-brand-icon" />
+          <BrandMark className="sidebar-brand-icon" />
           {!isCollapsed && (
             <span className="sidebar-brand-wordmark">
               sparklane

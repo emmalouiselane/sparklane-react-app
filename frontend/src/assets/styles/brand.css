@@ -58,7 +58,7 @@
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --sidebar-brand-filter: hue-rotate(252deg) saturate(.85);
+  --sidebar-brand-filter: none;
   --color-background: #f6eadc;
   --color-text: #38251c;
   --color-heading: #38251c;
@@ -95,7 +95,7 @@
 
 :root[data-theme='cherry-blossom'] {
   color-scheme: light;
-  --sidebar-brand-filter: hue-rotate(200deg) saturate(.75);
+  --sidebar-brand-filter: none;
   --color-background: #f8edf2;
   --color-text: #392633;
   --color-heading: #392633;
@@ -169,7 +169,7 @@
 
 :root[data-theme='misty-lavender'] {
   color-scheme: light;
-  --sidebar-brand-filter: hue-rotate(140deg) saturate(.7);
+  --sidebar-brand-filter: none;
   --color-background: #f0edf6;
   --color-text: #30283b;
   --color-heading: #30283b;

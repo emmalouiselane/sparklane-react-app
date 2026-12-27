@@ -1,7 +1,14 @@
 export const THEME_STORAGE_KEY = 'sparklane_theme';
+export const THEME_CHANGED_EVENT = 'sparklane:theme-changed';
 
 export const THEME_PREFERENCES = ['dark', 'light', 'cherry-blossom', 'deep-lake', 'misty-lavender', 'desert-dusk'] as const;
 export type ThemePreference = typeof THEME_PREFERENCES[number];
+
+const LIGHT_BRAND_SUFFIXES: Partial<Record<ThemePreference, string>> = {
+  light: '-light',
+  'cherry-blossom': '-cherry-blossom',
+  'misty-lavender': '-misty-lavender',
+};
 
 export function isThemePreference(value: unknown): value is ThemePreference {
   return typeof value === 'string' && THEME_PREFERENCES.includes(value as ThemePreference);
@@ -9,6 +16,23 @@ export function isThemePreference(value: unknown): value is ThemePreference {
 
 export function getThemePreference(value: unknown): ThemePreference {
   return isThemePreference(value) ? value : 'dark';
+}
+
+export function isLightTheme(theme: ThemePreference) {
+  return LIGHT_BRAND_SUFFIXES[theme] !== undefined;
+}
+
+export function getThemeBrandAssets(theme: ThemePreference) {
+  const suffix = LIGHT_BRAND_SUFFIXES[theme] || '';
+  const publicUrl = (process.env.PUBLIC_URL || '').replace(/\/$/, '');
+
+  return {
+    mark: `${publicUrl}/sparklane-mark${suffix}.png`,
+    logo: `${publicUrl}/sparklane-logo${suffix}.png`,
+    favicon: `${publicUrl}/favicon${suffix}.ico`,
+    touchIcon: `${publicUrl}/logo192${suffix}.png`,
+    manifest: `${publicUrl}/manifest${suffix}.json`,
+  };
 }
 
 export function getStoredThemePreference(): ThemePreference {
@@ -42,6 +66,11 @@ export function applyThemePreference(theme: ThemePreference) {
           : theme === 'misty-lavender' ? '#f0edf6'
             : '#211b22';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeColor);
+  const assets = getThemeBrandAssets(theme);
+  document.querySelector('#app-favicon')?.setAttribute('href', assets.favicon);
+  document.querySelector('#app-touch-icon')?.setAttribute('href', assets.touchIcon);
+  document.querySelector('#app-manifest')?.setAttribute('href', assets.manifest);
+  window.dispatchEvent(new Event(THEME_CHANGED_EVENT));
 }
 
 export function getThemeName(theme: ThemePreference) {

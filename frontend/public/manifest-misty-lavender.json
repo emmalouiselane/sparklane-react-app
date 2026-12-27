@@ -1,0 +1,27 @@
+{
+  "short_name": "Spark Lane PA",
+  "name": "Spark Lane Personal Assistant",
+  "icons": [
+    {
+      "src": "favicon-misty-lavender.ico",
+      "sizes": "64x64 48x48 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    },
+    {
+      "src": "logo192-misty-lavender.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "logo512-misty-lavender.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#f0edf6",
+  "background_color": "#f0edf6"
+}
