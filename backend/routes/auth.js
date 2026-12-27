@@ -7,7 +7,7 @@ const { isValidHomeBlockOrder } = require('../lib/home-layout');
 
 const router = express.Router();
 const REQUIRED_MODULES = ['home', 'my-week'];
-const MODULE_ORDER = ['home', 'my-week', 'wellness', 'recurring-routines', 'monthly-budget', 'meal-planner', 'time-logs'];
+const MODULE_ORDER = ['home', 'my-week', 'side-quests', 'wellness', 'recurring-routines', 'monthly-budget', 'meal-planner', 'time-logs'];
 const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
 const sessionCookieName = process.env.NODE_ENV === 'production' ? '__Host-sessionId' : 'sessionId';
 
@@ -118,7 +118,7 @@ router.get('/user', requireAuth, (req, res) => res.json({ user: sanitizeUser(req
 router.patch('/preferences', requireAuth, requireTrustedOrigin, async (req, res) => {
   try {
     const { theme, enabledModules, weeklyIntention, homeBlockOrder } = req.body;
-    const allowedModules = new Set(['home', 'my-week', 'wellness', 'recurring-routines', 'monthly-budget', 'meal-planner', 'time-logs']);
+    const allowedModules = new Set(['home', 'my-week', 'wellness', 'side-quests', 'recurring-routines', 'monthly-budget', 'meal-planner', 'time-logs']);
 
     if (theme === undefined && enabledModules === undefined && weeklyIntention === undefined && homeBlockOrder === undefined) {
       return res.status(400).json({ error: 'At least one preference is required' });

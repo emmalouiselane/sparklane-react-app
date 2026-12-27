@@ -85,7 +85,7 @@ const AuthAccountSchema = new mongoose.Schema({
   enabledModules: {
     type: [{
       type: String,
-      enum: ['home', 'my-week', 'wellness', 'recurring-routines', 'monthly-budget', 'meal-planner', 'time-logs']
+      enum: ['home', 'my-week', 'wellness', 'side-quests', 'recurring-routines', 'monthly-budget', 'meal-planner', 'time-logs']
     }],
     default: undefined
   }

@@ -38,13 +38,6 @@
   color: var(--color-text);
 }
 
-.budget-field select,
-.payment-form select {
-  appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-}
-
 .budget-field select:focus-visible,
 .payment-form select:focus-visible,
 .budget-field input:focus-visible,

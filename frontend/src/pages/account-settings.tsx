@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { ArrowClockwise } from 'react-bootstrap-icons';
+import SelectField from '../components/select-field';
 
 import { useAuthContext } from '../contexts/auth-context';
 import { API_BASE_URL } from '../config/api';
@@ -245,7 +246,8 @@ function AccountSettingsPage() {
             Pay day:
           </p>
 
-          <select
+          <SelectField
+            wrapperClassName="settings-pay-day-select"
             id="settings-pay-day"
             name="payDay"
             value={payDay}
@@ -257,7 +259,7 @@ function AccountSettingsPage() {
                 {day}
               </option>
             ))}
-          </select>
+          </SelectField>
         </label>
 
         <p className="settings-helper">

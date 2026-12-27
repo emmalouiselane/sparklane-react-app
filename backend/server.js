@@ -11,6 +11,7 @@ const corsOptions = require('./lib/cors-options');
 const AuthAccount = require('./models/auth-account');
 const MongoSessionStore = require('./lib/mongo-session-store');
 const RateLimitBucket = require('./models/rate-limit-bucket');
+const sideQuestsModels = require('./models/side-quests');
 const {
   createRequestLimiters, installEarlyRateLimits, installAccountRateLimits, rateLimitErrorHandler
 } = require('./lib/rate-limit');
@@ -24,6 +25,7 @@ const todosRoutes = require('./routes/todos');
 const routinesRoutes = require('./routes/routines');
 const habitsRoutes = require('./routes/habits');
 const wellnessRoutes = require('./routes/wellness');
+const sideQuestsRoutes = require('./routes/side-quests');
 const mealPlannerRoutes = require('./routes/meal-planner');
 
 const app = express();
@@ -132,6 +134,7 @@ app.use('/api/todos', todosRoutes);
 app.use('/api/routines', routinesRoutes);
 app.use('/api/habits', habitsRoutes);
 app.use('/api/wellness', wellnessRoutes);
+app.use('/api/side-quests', sideQuestsRoutes);
 app.use('/api/meal-planner', mealPlannerRoutes);
 
 app.use(rateLimitErrorHandler);
@@ -147,6 +150,8 @@ async function connectDB() {
     // Ensure TTL cleanup exists before accepting traffic, including deployments
     // where Mongoose automatic index creation is disabled.
     await RateLimitBucket.createIndexes();
+    // These unique indexes make retries and concurrent first visits safe.
+    await Promise.all(Object.values(sideQuestsModels).map(model => model.createIndexes()));
   } catch (error) {
     console.error('Database connection error:', error);
     process.exit(1);

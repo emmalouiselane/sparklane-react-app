@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import toast from 'react-hot-toast';
 import { Card, ListGroup, Spinner, Alert, Modal, Form, Button } from 'react-bootstrap';
 import { CheckSquare, Plus, X, Trash3, Flag, Pencil, ArrowClockwise, Calendar3, Clock, GripVertical } from 'react-bootstrap-icons';
+import SelectField from './select-field';
 
 import { apiClient } from '../helpers/auth';
 import { parseInputDate } from '../helpers/helper';
@@ -434,11 +435,11 @@ const TodoList: React.FC<TodoListProps> = ({ heading, eyebrow, subtitle, inlineE
                       {!inlineEditing && <>{todo.description && <p className="todo-description">{todo.description}</p>}</>}
                     </div>
                   </div>
-                  {inlineEditing && <Form.Select id={`${pageModuleId}-todo-priority-${todo._id}`} name={`${pageModuleId}-todo-priority-${todo._id}`} aria-label={`Task priority: ${todo.title}`} className="todo-inline-priority" value={todo.priority} onChange={event => { if (event.target.value !== todo.priority) handleInlineUpdate(todo, { priority: event.target.value as Todo['priority'] }); }}>
+                  {inlineEditing && <SelectField id={`${pageModuleId}-todo-priority-${todo._id}`} name={`${pageModuleId}-todo-priority-${todo._id}`} aria-label={`Task priority: ${todo.title}`} className="form-select todo-inline-priority" wrapperClassName="todo-inline-priority-field" value={todo.priority} onChange={event => { if (event.target.value !== todo.priority) handleInlineUpdate(todo, { priority: event.target.value as Todo['priority'] }); }}>
                     <option value="high">High</option>
                     <option value="medium">Medium</option>
                     <option value="low">Low</option>
-                  </Form.Select>}
+                  </SelectField>}
                   <div className="todo-actions">
                     {!inlineEditing && <span className={`priority-label priority-${todo.priority}`}>{todo.tag || todo.priority}</span>}
                     {inlineEditing && <div className="todo-reorder-controls" aria-label={`Reorder ${todo.title}`}>
@@ -530,7 +531,8 @@ const TodoList: React.FC<TodoListProps> = ({ heading, eyebrow, subtitle, inlineE
 
             <Form.Group className="mb-3">
               <Form.Label>Priority</Form.Label>
-              <Form.Select
+              <SelectField
+                className="form-select"
                 name="priority"
                 value={formData.priority}
                 onChange={handleInputChange}
@@ -538,7 +540,7 @@ const TodoList: React.FC<TodoListProps> = ({ heading, eyebrow, subtitle, inlineE
                 <option value="high">High</option>
                 <option value="medium">Medium</option>
                 <option value="low">Low</option>
-              </Form.Select>
+              </SelectField>
             </Form.Group>
           </Modal.Body>
           <Modal.Footer>

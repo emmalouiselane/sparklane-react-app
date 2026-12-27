@@ -144,6 +144,20 @@ Payment paid status and habit check-ins use atomic updates. Manual task ordering
 4. Test thoroughly
 5. Submit a pull request
 
+## Side Quests movement quests
+
+Side Quests is an optional module under **Account settings → Modules → Side Quests**. It shares Google sign-in, MongoDB storage, navigation, and all six app themes. Deploy the frontend and backend together. The backend creates its three collections and their indexes automatically.
+
+The module includes practical missions, discovery, themed collections, permanent lifetime achievements, recovery quests, custom quests, and an optional symptom journal. Capacity check-ins are temporary and reset after a long break; saved quests, entries, and achievements have no expiry. There are no streaks, missed-day penalties, calorie goals, or compulsory step counts. Adapted and stopped quests count towards collections and recovery recognition.
+
+Gentle strengthening is opt-in through **Side Quests → Make it yours**, using the user's own physiotherapist-agreed instructions. Side Quests does not prescribe exercises or claim that its activities have been individually approved. Pain, fatigue, and instability check-ins narrow suggestions and hide strengthening. Linked NHS and international PCOS guideline sources explain the general approach; recommendations are not medical assessments.
+
+Side Quests data is scoped to the authenticated account. The `SideQuestsProfile`, `SideQuest`, and `SideQuestEntry` models use the `sidequestsprofiles`, `sidequests`, and `sidequestentries` MongoDB collections. The API is `/api/side-quests` and the module ID is `side-quests`.
+
+Optional symptom notes are personal health information; apply your existing database access controls and backup arrangements. Journal reflections can be removed without revoking achievements; custom quests can be archived without losing history. **Journal → Download all your Side Quests** exports the full history, including older entries and archived quests, as `my-side-quests.json`. The displayed journal loads older entries on request. Activity submissions use stable request IDs and unique account/ID indexes so retries do not double-count moments. Achievements use additive atomic updates, so concurrent sessions cannot overwrite earlier unlocks.
+
+Run `npm test -- --watchAll=false --runInBand` and `npm run typecheck` in `frontend`, and `npm test` in `backend` to verify the module alongside the existing app.
+
 ## Google OAuth security configuration
 
 The backend uses Google OpenID Connect authorization-code flow with PKCE, state, and nonce. Configure these exact redirect URIs in the Google Cloud OAuth client:

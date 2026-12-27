@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { PiggyBank, ForkKnife, HouseDoor, PersonGear, ClockHistory, ArrowRepeat, CalendarWeek, HeartPulse, BoxArrowRight } from 'react-bootstrap-icons';
+import { PiggyBank, ForkKnife, HouseDoor, PersonGear, ClockHistory, ArrowRepeat, CalendarWeek, HeartPulse, BoxArrowRight, Compass } from 'react-bootstrap-icons';
 
 import { SidebarModuleId } from '../config/modules';
 import { SidebarProps } from '../interfaces/SidebarProps';
@@ -16,6 +16,8 @@ function getNavIcon(moduleId: ModuleId) {
       return <CalendarWeek size={16} />;
     case 'wellness':
       return <HeartPulse size={16} />;
+    case 'side-quests':
+      return <Compass size={16} />;
     case 'time-logs':
       return <ClockHistory size={16} />;
     case 'monthly-budget':

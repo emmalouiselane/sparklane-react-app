@@ -15,6 +15,7 @@ import PrivacyPolicyPage from './pages/privacy-policy';
 import TermsOfServicePage from './pages/terms-of-service';
 import MyWeekPage from './pages/my-week';
 import WellnessPage from './pages/wellness';
+import SideQuestsPage from './pages/side-quests';
 import { isSidebarModuleId, OPTIONAL_MODULES, SIDEBAR_MODULES, SidebarModuleId, withRequiredModules } from './config/modules';
 import { applyThemePreference, getStoredThemePreference, getThemePreference, storeThemePreference } from './helpers/theme';
 import { DATA_SAVED_EVENT, PAGE_ACTIVATED_EVENT } from './helpers/page-refresh';
@@ -265,6 +266,8 @@ function AppContent() {
                 mealsEnabled={enabledModuleSet.has('meal-planner')}
               />
             </div>}
+
+            {visitedModules.has('side-quests') && enabledModuleSet.has('side-quests') && <div className="module-page-cache" hidden={safeActiveModule !== 'side-quests'}><SideQuestsPage /></div>}
             {visitedModules.has('wellness') && <div className="module-page-cache" hidden={safeActiveModule !== 'wellness'}><WellnessPage userId={user?.id} /></div>}
             {visitedModules.has('recurring-routines') && <div className="module-page-cache" hidden={safeActiveModule !== 'recurring-routines'}><RecurringRoutines /></div>}
             {visitedModules.has('time-logs') && <div className="module-page-cache" hidden={safeActiveModule !== 'time-logs'}><TimeLogsPage /></div>}

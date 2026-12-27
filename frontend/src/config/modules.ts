@@ -3,17 +3,16 @@ export const REQUIRED_MODULES = [
   { id: 'my-week', label: 'My week' },
 ] as const;
 
-export const OPTIONAL_MODULES = [
+export const TOGGLEABLE_MODULES = [
+  { id: 'wellness', label: 'Wellness' },
   { id: 'recurring-routines', label: 'Habits' },
+  { id: 'side-quests', label: 'Side Quests' },
   { id: 'monthly-budget', label: 'Monthly Budget' },
   { id: 'meal-planner', label: 'Meals & Home' },
   { id: 'time-logs', label: 'Time Logs' },
 ] as const;
 
-export const TOGGLEABLE_MODULES = [
-  { id: 'wellness', label: 'Wellness' },
-  ...OPTIONAL_MODULES,
-] as const;
+export const OPTIONAL_MODULES = TOGGLEABLE_MODULES.filter((module) => module.id !== 'wellness');
 
 export const SIDEBAR_MODULES = [...REQUIRED_MODULES, ...TOGGLEABLE_MODULES] as const;
 

@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import App from '../App';
 import { apiClient } from '../helpers/auth';
 import { useAuthContext } from '../contexts/auth-context';
+import { SIDEBAR_MODULES } from '../config/modules';
 
 jest.mock('../helpers/auth', () => ({ apiClient: { get: jest.fn(), put: jest.fn() } }));
 jest.mock('../contexts/auth-context', () => ({
@@ -12,6 +13,7 @@ jest.mock('react-hot-toast', () => ({ __esModule: true, default: { success: jest
 jest.mock('../components/Header', () => () => null);
 jest.mock('../components/Footer', () => () => null);
 jest.mock('../pages/homepage', () => () => <p>Home content</p>);
+jest.mock('../pages/side-quests', () => () => <h1>Side Quests content</h1>);
 
 const api = apiClient as jest.Mocked<typeof apiClient>;
 const auth = useAuthContext as jest.Mock;
@@ -24,6 +26,19 @@ beforeEach(() => {
   auth.mockReturnValue(account('owner'));
   api.get.mockResolvedValue({ data: { plan: blank(), revision: 0 } });
   api.put.mockResolvedValue({ data: { revision: 1 } });
+});
+
+test('opens the renamed Side Quests module and follows the configured sidebar order', () => {
+  const owner = account('owner');
+  owner.user.enabledModules = ['wellness', 'side-quests'];
+  auth.mockReturnValue(owner);
+  render(<App />);
+  const sideQuests = screen.getByRole('button', { name: 'Side Quests' });
+  const navigation = screen.getByRole('navigation', { name: 'Module navigation' });
+  const expectedOrder = SIDEBAR_MODULES.filter(module => ['home', 'my-week', ...owner.user.enabledModules].includes(module.id)).map(module => module.label);
+  expect(within(navigation).getAllByRole('button').map(button => button.textContent)).toEqual(expectedOrder);
+  fireEvent.click(sideQuests);
+  expect(screen.getByRole('heading', { name: 'Side Quests content' })).toBeTruthy();
 });
 
 test('continues saving and retains the plan when navigating to another module', async () => {

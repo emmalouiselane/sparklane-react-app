@@ -1,0 +1,38 @@
+.app-select {
+  --select-arrow-inset: 16px;
+  --select-arrow-size: 16px;
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Keep arrow spacing independent of each module's field padding and backgrounds. */
+.app-select > select.app-select-control {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding-inline-end: calc(var(--select-arrow-inset) + var(--select-arrow-size) + 12px);
+  background-image: none;
+}
+
+.app-select > select.app-select-control + svg {
+  position: absolute;
+  inset-inline-end: var(--select-arrow-inset);
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--select-arrow-size);
+  height: var(--select-arrow-size);
+  margin: 0;
+  color: var(--color-text-light);
+  pointer-events: none;
+}
+
+.app-select > select:disabled + svg {
+  opacity: 0.45;
+}

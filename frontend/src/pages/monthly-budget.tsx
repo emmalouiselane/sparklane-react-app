@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckLg, ChevronLeft, ChevronRight, Eye, EyeSlash, PiggyBank, PencilSquare, QuestionLg, Trash } from 'react-bootstrap-icons';
 import toast from 'react-hot-toast';
+import SelectField from '../components/select-field';
 
 import { apiClient } from '../helpers/auth';
 import { getRecurringPaymentAmount } from '../helpers/budget-payments';
@@ -1082,15 +1083,15 @@ function MonthlyBudgetPage() {
                 required
               />
               
-              <select value={type} onChange={(event) => setType(event.target.value as PaymentType)}>
+              <SelectField value={type} onChange={(event) => setType(event.target.value as PaymentType)}>
                 <option value="expense">Expense</option>
                 <option value="income">Income</option>
-              </select>
+              </SelectField>
 
-              <select value={kind} onChange={(event) => setKind(event.target.value as PaymentKind)}>
+              <SelectField value={kind} onChange={(event) => setKind(event.target.value as PaymentKind)}>
                 <option value="single">Single</option>
                 <option value="recurring">Recurring</option>
-              </select>
+              </SelectField>
               
               {kind === 'single' && (
                 <input
@@ -1156,11 +1157,11 @@ function MonthlyBudgetPage() {
                 required
               />
               {editTarget.kind === 'recurring' && (
-                <select value={editScope} onChange={(event) => setEditScope(event.target.value as EditScope)}>
+                <SelectField value={editScope} onChange={(event) => setEditScope(event.target.value as EditScope)}>
                   <option value="single-instance">Single Instance</option>
                   <option value="this-and-future">This and Future</option>
                   <option value="all">All Instances</option>
-                </select>
+                </SelectField>
               )}
               <div className="payment-modal-actions">
                 <button

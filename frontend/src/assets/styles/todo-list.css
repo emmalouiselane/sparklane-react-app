@@ -186,7 +186,8 @@
 .todo-inline-edit .todo-inline-title:focus-visible,
 .todo-inline-edit .todo-inline-fields .form-control:focus-visible,
 .todo-inline-edit .todo-inline-priority:focus-visible { outline: 2px solid var(--color-highlight); outline-offset: 2px; }
-.todo-inline-edit .todo-inline-priority { width: 96px; min-width: 0; flex: none; padding: 7px 24px 7px 8px; color: var(--color-text); background-color: var(--color-background); border: 1px solid transparent; border-radius: 8px; font-size: .75rem; }
+.todo-inline-edit .todo-inline-priority-field { width: 116px; flex: none; }
+.todo-inline-edit .todo-inline-priority { width: 100%; min-width: 0; padding: 7px 8px; color: var(--color-text); background-color: var(--color-background); border: 1px solid transparent; border-radius: 8px; font-size: .75rem; }
 .todo-inline-edit .todo-actions { align-items: center; gap: .25rem; }
 .todo-inline-edit .todo-reorder-controls { display: flex; align-items: center; gap: 0; }
 .todo-inline-edit .todo-reorder-controls .btn { display: grid; place-items: center; flex: none; width: 22px; height: 28px; padding: 0; color: var(--color-text-light); background: transparent; border: 0; }
@@ -231,7 +232,7 @@
 
 /* Allow room for mobile input text sized by the shared theme styles. */
 @media (max-width: 991.98px), (pointer: coarse) {
-  .todo-inline-edit .todo-inline-priority { width: 108px; }
+  .todo-inline-edit .todo-inline-priority-field { width: 128px; }
 }
 
 /* Mobile view - stack columns */

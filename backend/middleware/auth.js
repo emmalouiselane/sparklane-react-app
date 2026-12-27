@@ -1,8 +1,8 @@
 const { normalizeHomeBlockOrder } = require('../lib/home-layout');
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const REQUIRED_MODULES = ['home', 'my-week'];
-const LEGACY_OPTIONAL_DEFAULTS = ['wellness', 'monthly-budget', 'time-logs', 'meal-planner'];
-const SIDEBAR_MODULES = [...REQUIRED_MODULES, 'wellness', 'recurring-routines', 'monthly-budget', 'meal-planner', 'time-logs'];
+const LEGACY_OPTIONAL_DEFAULTS = ['wellness', 'side-quests', 'monthly-budget', 'time-logs', 'meal-planner'];
+const SIDEBAR_MODULES = [...REQUIRED_MODULES, 'side-quests', 'wellness', 'recurring-routines', 'monthly-budget', 'meal-planner', 'time-logs'];
 
 function collectAllowedOrigins() {
   const configuredOrigins = [
