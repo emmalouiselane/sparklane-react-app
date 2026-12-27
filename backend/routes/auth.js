@@ -56,7 +56,7 @@ router.get('/google/callback', async (req, res) => {
           modulePreferencesVersion: 0
         }
       },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
     );
 
     await new Promise((resolve, reject) => req.session.regenerate((error) => error ? reject(error) : resolve()));

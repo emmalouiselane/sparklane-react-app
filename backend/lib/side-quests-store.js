@@ -9,7 +9,7 @@ async function getOrCreateProfile(userId) {
     return await Profile.findOneAndUpdate(
       { userId },
       { $setOnInsert: { userId } },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
   } catch (error) {
     // Concurrent first visits can race the unique account index.
@@ -76,7 +76,7 @@ async function getProgressWithAchievements(userId) {
   const updatedProfile = await Profile.findOneAndUpdate(
     { userId },
     { $addToSet: { achievements: { $each: newAchievements } } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   return { stats, profile: updatedProfile };
 }

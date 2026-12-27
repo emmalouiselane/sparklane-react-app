@@ -336,56 +336,60 @@ function TimeLogsPage() {
       </section>
 
       {isWeekSummaryOpen && (
-        <AppDialog contentClassName="time-log-modal" labelledBy="week-summary-heading" onClose={() => setIsWeekSummaryOpen(false)} maxWidth={560}>
-            <div className="time-log-day-header">
-              <button
-                type="button"
-                className="time-log-date-btn"
-                onClick={() => setIsWeekSummaryOpen(false)}
-                aria-label="Close week summary"
-              >
-                <ChevronLeft size={16} />
-              </button>
-              <h2 id="week-summary-heading">
-                {formatDateDisplay(weekSummary.startDate)} to{' '}
-                {formatDateDisplay(weekSummary.endDate)}
-              </h2>
-              <div className="time-log-modal-spacer" aria-hidden="true" />
-            </div>
+        <AppDialog
+          contentClassName="time-log-modal"
+          labelledBy="week-summary-heading"
+          onClose={() => setIsWeekSummaryOpen(false)}
+          maxWidth={560}
+        >
+          <div className="time-log-day-header">
+            <button
+              type="button"
+              className="time-log-date-btn"
+              onClick={() => setIsWeekSummaryOpen(false)}
+              aria-label="Close week summary"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <h2 id="week-summary-heading">
+              {formatDateDisplay(weekSummary.startDate)} to {formatDateDisplay(weekSummary.endDate)}
+            </h2>
+            <div className="time-log-modal-spacer" aria-hidden="true" />
+          </div>
 
-            {weekSummary.dayGroups.every((dayGroup) => dayGroup.logs.length === 0) ? (
-              <p className="time-log-empty">No time logged in this week yet.</p>
-            ) : (
-              <>
-                <ul className="time-log-list">
-                  {weekSummary.dayGroups.map((dayGroup) => (
-                    <li key={dayGroup.date}>
-                      <div className="time-log-week-item-copy">
-                        <div className="time-log-item-copy">
-                          <span>{formatHours(dayGroup.totalHours)}</span>
-                          <strong>{formatWeekdayLabel(dayGroup.date)}</strong>
-                        </div>
-                        <div className="time-log-week-day-groups">
-                          {dayGroup.logs.length === 0 ? (
-                            <span className="time-log-week-day-pill empty">No logs</span>
-                          ) : (
-                            dayGroup.logs.map((log) => (
-                              <span key={log.id} className="time-log-week-day-pill">
-                                {log.title} ~ {formatHours(log.durationHours)}
-                              </span>
-                            ))
-                          )}
-                        </div>
+          {weekSummary.dayGroups.every((dayGroup) => dayGroup.logs.length === 0) ? (
+            <p className="time-log-empty">No time logged in this week yet.</p>
+          ) : (
+            <>
+              <ul className="time-log-list">
+                {weekSummary.dayGroups.map((dayGroup) => (
+                  <li key={dayGroup.date}>
+                    <div className="time-log-week-item-copy">
+                      <div className="time-log-item-copy">
+                        <span>{formatHours(dayGroup.totalHours)}</span>
+                        <strong>{formatWeekdayLabel(dayGroup.date)}</strong>
                       </div>
-                    </li>
-                  ))}
-                </ul>
-                <div className="time-log-day-total">
-                  <span>Week Total</span>
-                  <strong>{formatHours(weekSummary.totalHours)}</strong>
-                </div>
-              </>
-            )}
+                      <div className="time-log-week-day-groups">
+                        {dayGroup.logs.length === 0 ? (
+                          <span className="time-log-week-day-pill empty">No logs</span>
+                        ) : (
+                          dayGroup.logs.map((log) => (
+                            <span key={log.id} className="time-log-week-day-pill">
+                              {log.title} ~ {formatHours(log.durationHours)}
+                            </span>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="time-log-day-total">
+                <span>Week Total</span>
+                <strong>{formatHours(weekSummary.totalHours)}</strong>
+              </div>
+            </>
+          )}
         </AppDialog>
       )}
     </section>

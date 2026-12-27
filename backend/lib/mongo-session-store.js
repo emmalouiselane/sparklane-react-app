@@ -44,7 +44,7 @@ class MongoSessionStore extends session.Store {
           session: JSON.stringify(sessionData),
           expiresAt
         },
-        { upsert: true, new: true, setDefaultsOnInsert: true }
+        { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
       );
 
       callback?.(null);

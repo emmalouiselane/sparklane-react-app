@@ -6,7 +6,10 @@ import { PAGE_ACTIVATED_EVENT } from '../helpers/page-refresh';
 import { toInputDate } from '../helpers/helper';
 
 jest.mock('../helpers/auth', () => ({ apiClient: { get: jest.fn(), post: jest.fn() } }));
-jest.mock('react-hot-toast', () => ({ __esModule: true, default: { success: jest.fn(), error: jest.fn() } }));
+jest.mock('react-hot-toast', () => ({
+  __esModule: true,
+  default: { success: jest.fn(), error: jest.fn() },
+}));
 const api = apiClient as jest.Mocked<typeof apiClient>;
 
 afterEach(() => jest.resetAllMocks());
@@ -16,16 +19,33 @@ test('a late read cannot remove a saved time log or clear a newer activity draft
   render(<TimeLogsPage />);
   await screen.findByText('No time logs for this date yet.');
   let finishRead!: (value: any) => void;
-  api.get.mockImplementationOnce(() => new Promise(resolve => { finishRead = resolve; }));
-  act(() => { window.dispatchEvent(new CustomEvent(PAGE_ACTIVATED_EVENT, { detail: 'time-logs' })); });
+  api.get.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finishRead = resolve;
+      })
+  );
+  act(() => {
+    window.dispatchEvent(new CustomEvent(PAGE_ACTIVATED_EVENT, { detail: 'time-logs' }));
+  });
   const title = screen.getByRole('textbox', { name: 'Activity' }) as HTMLInputElement;
   fireEvent.change(title, { target: { value: 'Read a chapter' } });
   fireEvent.change(screen.getByRole('spinbutton', { name: 'Hours' }), { target: { value: '0.5' } });
   let finishSave!: (value: any) => void;
-  api.post.mockImplementationOnce(() => new Promise(resolve => { finishSave = resolve; }));
+  api.post.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finishSave = resolve;
+      })
+  );
   fireEvent.click(screen.getByRole('button', { name: 'Add Log' }));
   fireEvent.change(title, { target: { value: 'Water the plants' } });
-  const log = { _id: 'reading', title: 'Read a chapter', durationHours: 0.5, date: toInputDate(new Date()) };
+  const log = {
+    _id: 'reading',
+    title: 'Read a chapter',
+    durationHours: 0.5,
+    date: toInputDate(new Date()),
+  };
   api.get.mockResolvedValue({ data: { timeLogs: [log] } });
   await act(async () => finishSave({ data: { timeLog: log } }));
   await act(async () => finishRead({ data: { timeLogs: [] } }));

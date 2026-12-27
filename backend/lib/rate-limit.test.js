@@ -220,7 +220,8 @@ test('Mongo store hashes keys, isolates policies, and retries concurrent initial
     assert.match(filter._id, /^[0-9a-f]{64}$/);
     assert.ok(Array.isArray(update));
     assert.equal(options.upsert, true);
-    assert.equal(options.new, true);
+    assert.equal(options.returnDocument, 'after');
+    assert.equal(options.new, undefined);
     assert.equal(options.updatePipeline, true);
     return { lean: async () => {
       if (++attempts === 1) throw Object.assign(new Error('duplicate'), { code: 11000 });

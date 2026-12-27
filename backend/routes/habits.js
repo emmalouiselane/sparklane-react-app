@@ -83,7 +83,7 @@ router.patch('/:id/days/:dayIndex', async (req, res) => {
           input: weekDateKeys(date), as: 'day', in: { $in: ['$$day', '$checkInDates'] }
         } } } }
       ],
-      { new: true, updatePipeline: true }
+      { returnDocument: 'after', updatePipeline: true }
     );
     if (!habit) 
       return res.status(404).json({ error: 'Habit not found.' });
@@ -102,7 +102,7 @@ router.put('/:id', async (req, res) => {
     const habit = await Habit.findOneAndUpdate(
       { _id: req.params.id, userId: getAppUserId(req.user) },
       { name: req.body.name.trim() },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     if (!habit) 
       return res.status(404).json({ error: 'Habit not found.' });

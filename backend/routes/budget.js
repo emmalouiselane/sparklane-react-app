@@ -113,7 +113,7 @@ router.put('/settings', async (req, res) => {
     const settings = await BudgetSettings.findOneAndUpdate(
       { userId },
       { payDay },
-      { new: true, upsert: true, runValidators: true }
+      { returnDocument: 'after', upsert: true, runValidators: true }
     );
 
     res.json({
@@ -276,7 +276,7 @@ router.patch('/payments/:id/paid', async (req, res) => {
         // paid-date array when trimming the series.
         $inc: { __v: 1 }
       },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     if (!updatedPayment) {
       return res.status(409).json({ error: 'This payment changed while saving. Refresh and try again.' });

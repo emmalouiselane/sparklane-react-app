@@ -100,7 +100,7 @@ router.post('/check-ins', async (req, res) => {
     const entry = await WellnessCheckIn.findOneAndUpdate(
       { userId, dateKey },
       { $set: update, $setOnInsert: { userId, dateKey } },
-      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+      { returnDocument: 'after', upsert: true, runValidators: true, setDefaultsOnInsert: true }
     ).select('mood note savedAt dateKey');
     res.json({ entry });
   } catch (error) {
@@ -113,7 +113,7 @@ router.post('/check-ins', async (req, res) => {
         const entry = await WellnessCheckIn.findOneAndUpdate(
           { userId: getAppUserId(req.user), dateKey },
           { $set: update },
-          { new: true, runValidators: true }
+          { returnDocument: 'after', runValidators: true }
         ).select('mood note savedAt dateKey');
 
         if (entry) 

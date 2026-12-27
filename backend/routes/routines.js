@@ -35,7 +35,7 @@ router.put('/:id', async (req, res) => {
     // Editing a checklist starts its progress fresh, including new step IDs.
     const routine = await Routine.findOneAndUpdate({ _id: req.params.id, userId: getAppUserId(req.user) }, {
       title: title.trim(), days: [...new Set(days)], time, steps: steps.map(title => ({ title: title.trim(), completedOn: '' }))
-    }, { new: true, runValidators: true });
+    }, { returnDocument: 'after', runValidators: true });
     if (!routine) 
       return res.status(404).json({ error: 'Routine not found.' });
 
@@ -52,7 +52,7 @@ router.patch('/:id/steps/:stepId', async (req, res) => {
     const routine = await Routine.findOneAndUpdate({
       _id: req.params.id, userId: getAppUserId(req.user), 'steps._id': req.params.stepId,
       days: new Date(date).getUTCDay()
-    }, { $set: { 'steps.$.completedOn': completed ? date : '' } }, { new: true, runValidators: true });
+    }, { $set: { 'steps.$.completedOn': completed ? date : '' } }, { returnDocument: 'after', runValidators: true });
     if (!routine) 
       return res.status(404).json({ error: 'Scheduled routine or step not found.' });
     

@@ -68,7 +68,7 @@ router.put(
     const profile = await Profile.findOneAndUpdate(
       { userId },
       { $set: { interests: interests.trim(), physioPlan: physioPlan.trim(), physioAgreed } },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     res.json({ profile });
   })

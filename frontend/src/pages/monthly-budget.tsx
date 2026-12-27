@@ -960,280 +960,312 @@ function MonthlyBudgetPage() {
       </div>
 
       {isAddPaymentModalOpen && (
-        <AppDialog contentClassName="payment-modal" labelledBy="add-payment-heading" onClose={handleCloseAddPaymentModal} dismissible={!isAddSubmitting}>
-            <div className="payment-modal-header">
-              <h2 id="add-payment-heading">Add Payment</h2>
-            </div>
+        <AppDialog
+          contentClassName="payment-modal"
+          labelledBy="add-payment-heading"
+          onClose={handleCloseAddPaymentModal}
+          dismissible={!isAddSubmitting}
+        >
+          <div className="payment-modal-header">
+            <h2 id="add-payment-heading">Add Payment</h2>
+          </div>
 
-            <form className="payment-form" onSubmit={handleAddPayment}>
+          <form className="payment-form" onSubmit={handleAddPayment}>
+            <input
+              disabled={isAddSubmitting}
+              type="text"
+              aria-label="Payment name"
+              placeholder="Name"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              required
+            />
+            <input
+              disabled={isAddSubmitting}
+              type="number"
+              aria-label="Payment amount"
+              inputMode="decimal"
+              min="0.01"
+              step="0.01"
+              placeholder="Amount"
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
+              required
+            />
+
+            <SelectField
+              disabled={isAddSubmitting}
+              aria-label="Payment type"
+              value={type}
+              onChange={(event) => setType(event.target.value as PaymentType)}
+            >
+              <option value="expense">Expense</option>
+              <option value="income">Income</option>
+            </SelectField>
+
+            <SelectField
+              disabled={isAddSubmitting}
+              aria-label="Payment recurrence"
+              value={kind}
+              onChange={(event) => setKind(event.target.value as PaymentKind)}
+            >
+              <option value="single">Single</option>
+              <option value="recurring">Recurring</option>
+            </SelectField>
+
+            {kind === 'single' && (
               <input
-                type="text"
-                aria-label="Payment name"
-                placeholder="Name"
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
+                disabled={isAddSubmitting}
+                type="date"
+                aria-label="Payment date"
+                value={singleDate}
+                onChange={(event) => setSingleDate(event.target.value)}
                 required
               />
+            )}
+            {kind === 'recurring' && (
               <input
-                type="number"
-                aria-label="Payment amount"
-                inputMode="decimal"
-                min="0.01"
-                step="0.01"
-                placeholder="Amount"
-                value={amount}
-                onChange={(event) => setAmount(event.target.value)}
+                disabled={isAddSubmitting}
+                type="date"
+                aria-label="Recurring payment start date"
+                value={recurringStartDate}
+                onChange={(event) => setRecurringStartDate(event.target.value)}
                 required
               />
-
-              <SelectField
-                aria-label="Payment type"
-                value={type}
-                onChange={(event) => setType(event.target.value as PaymentType)}
-              >
-                <option value="expense">Expense</option>
-                <option value="income">Income</option>
-              </SelectField>
-
-              <SelectField
-                aria-label="Payment recurrence"
-                value={kind}
-                onChange={(event) => setKind(event.target.value as PaymentKind)}
-              >
-                <option value="single">Single</option>
-                <option value="recurring">Recurring</option>
-              </SelectField>
-
-              {kind === 'single' && (
-                <input
-                  type="date"
-                  aria-label="Payment date"
-                  value={singleDate}
-                  onChange={(event) => setSingleDate(event.target.value)}
-                  required
-                />
-              )}
-              {kind === 'recurring' && (
-                <input
-                  type="date"
-                  aria-label="Recurring payment start date"
-                  value={recurringStartDate}
-                  onChange={(event) => setRecurringStartDate(event.target.value)}
-                  required
-                />
-              )}
-              <div className="payment-modal-actions">
-                <button
-                  type="button"
-                  className="secondary-action-btn"
-                  onClick={handleCloseAddPaymentModal}
-                  disabled={isAddSubmitting}
-                >
-                  Cancel
-                </button>
-                <button type="submit" disabled={isAddSubmitting}>
-                  {isAddSubmitting ? 'Saving...' : 'Save Payment'}
-                </button>
-              </div>
-            </form>
-        </AppDialog>
-      )}
-
-      {editTarget && (
-        <AppDialog contentClassName="payment-modal" labelledBy="edit-payment-heading" onClose={handleCloseEditModal} dismissible={!isEditSubmitting}>
-            <div className="payment-modal-header">
-              <h2 id="edit-payment-heading">Edit Payment Amount</h2>
-            </div>
-            <div className="recurring-delete-copy">
-              <p>
-                Update <strong>{editTarget.title}</strong> for{' '}
-                <strong>{formatShortDateDisplay(parseInputDate(editTarget.date))}</strong>.
-              </p>
-              {editTarget.kind === 'recurring' && (
-                <p>
-                  Choose whether to update only this occurrence, this and future occurrences, or the
-                  whole series.
-                </p>
-              )}
-            </div>
-            <form className="payment-form edit-payment-form" onSubmit={handleSubmitEditAmount}>
-              <input
-                type="number"
-                aria-label="Payment amount"
-                inputMode="decimal"
-                min="0.01"
-                step="0.01"
-                placeholder="Amount"
-                value={editAmount}
-                onChange={(event) => setEditAmount(event.target.value)}
-                required
-              />
-              {editTarget.kind === 'recurring' && (
-                <SelectField
-                  aria-label="Apply amount change to"
-                  value={editScope}
-                  onChange={(event) => setEditScope(event.target.value as EditScope)}
-                >
-                  <option value="single-instance">Single Instance</option>
-                  <option value="this-and-future">This and Future</option>
-                  <option value="all">All Instances</option>
-                </SelectField>
-              )}
-              <div className="payment-modal-actions">
-                <button
-                  type="button"
-                  className="secondary-action-btn"
-                  onClick={handleCloseEditModal}
-                  disabled={isEditSubmitting}
-                >
-                  Cancel
-                </button>
-                <button type="submit" disabled={isEditSubmitting}>
-                  {isEditSubmitting ? 'Saving...' : 'Save Amount'}
-                </button>
-              </div>
-            </form>
-        </AppDialog>
-      )}
-
-      {recurringDeleteTarget && (
-        <AppDialog contentClassName="payment-modal recurring-delete-modal" labelledBy="recurring-delete-heading" onClose={handleCloseRecurringDeleteModal} dismissible={!isRecurringDeleteSubmitting} maxWidth={520}>
-            <div className="payment-modal-header">
-              <h2 id="recurring-delete-heading">Remove Recurring Payment</h2>
-            </div>
-            <div className="recurring-delete-copy">
-              <p>
-                Choose how to remove <strong>{recurringDeleteTarget.title}</strong> from{' '}
-                <strong>
-                  {formatShortDateDisplay(parseInputDate(recurringDeleteTarget.date))}
-                </strong>
-                .
-              </p>
-            </div>
-            <div className="payment-modal-actions recurring-delete-actions">
-              <button
-                type="button"
-                className="secondary-action-btn"
-                onClick={handleCloseRecurringDeleteModal}
-                disabled={isRecurringDeleteSubmitting}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="secondary-action-btn"
-                onClick={() => handleRecurringDeleteChoice('this-and-future')}
-                disabled={isRecurringDeleteSubmitting}
-              >
-                {isRecurringDeleteSubmitting ? 'Saving...' : 'Remove This and Future'}
-              </button>
-              <button
-                type="button"
-                className="danger-action-btn"
-                onClick={() => handleRecurringDeleteChoice('all')}
-                disabled={isRecurringDeleteSubmitting}
-              >
-                {isRecurringDeleteSubmitting ? 'Saving...' : 'Remove All'}
-              </button>
-            </div>
-        </AppDialog>
-      )}
-
-      {singleDeleteTarget && (
-        <AppDialog contentClassName="payment-modal recurring-delete-modal" labelledBy="single-delete-heading" onClose={handleCloseSingleDeleteModal} dismissible={!isSingleDeleteSubmitting} maxWidth={520}>
-            <div className="payment-modal-header">
-              <h2 id="single-delete-heading">Remove Payment</h2>
-            </div>
-            <div className="recurring-delete-copy">
-              <p>
-                Remove <strong>{singleDeleteTarget.title}</strong> on{' '}
-                <strong>{formatShortDateDisplay(parseInputDate(singleDeleteTarget.date))}</strong>?
-              </p>
-            </div>
-            <div className="payment-modal-actions recurring-delete-actions">
-              <button
-                type="button"
-                className="secondary-action-btn"
-                onClick={handleCloseSingleDeleteModal}
-                disabled={isSingleDeleteSubmitting}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="danger-action-btn"
-                onClick={handleConfirmSingleDelete}
-                disabled={isSingleDeleteSubmitting}
-              >
-                {isSingleDeleteSubmitting ? 'Removing...' : 'Remove'}
-              </button>
-            </div>
-        </AppDialog>
-      )}
-
-      {daySummaryTarget && (
-        <AppDialog contentClassName="payment-modal day-summary-modal" labelledBy="day-summary-heading" onClose={handleCloseDaySummaryModal} maxWidth={640}>
-            <div className="payment-modal-header">
-              <h2 id="day-summary-heading">
-                Payments for {formatShortDateDisplay(parseInputDate(daySummaryTarget.date))}
-              </h2>
-              <button
-                type="button"
-                className="payments-visibility-btn"
-                onClick={() => {
-                  if (hasPaidDaySummaryPayments) {
-                    setShowAllDaySummaryPayments((current) => !current);
-                  }
-                }}
-                aria-pressed={showAllDaySummaryPayments}
-                aria-label={
-                  showAllDaySummaryPayments ? 'Show unpaid payments only' : 'Show all payments'
-                }
-                title={showAllDaySummaryPayments ? 'Show unpaid only' : 'View all payments'}
-                disabled={!hasPaidDaySummaryPayments}
-              >
-                {showAllDaySummaryPayments ? (
-                  <EyeSlash size={16} aria-hidden="true" />
-                ) : (
-                  <Eye size={16} aria-hidden="true" />
-                )}
-              </button>
-            </div>
-            {visibleDaySummaryPayments.length === 0 ? (
-              <p className="empty-state">
-                {showAllDaySummaryPayments
-                  ? 'No payments for this day.'
-                  : 'No unpaid payments for this day.'}
-              </p>
-            ) : (
-              <div className="day-summary-list">
-                {visibleDaySummaryPayments.map((payment) => (
-                  <div key={`${payment.id}-summary`} className="day-summary-item">
-                    <div className={payment.isPaid ? 'payment-details paid' : 'payment-details'}>
-                      <strong>{payment.title}</strong>
-                      {payment.kind === 'recurring' && (
-                        <span className="payment-recurring-badge">Recurring monthly</span>
-                      )}
-                      <span>{formatShortDateDisplay(parseInputDate(payment.date))}</span>
-                    </div>
-                    <div>
-                      <span className={`payment-type ${payment.type}`}>{payment.type}</span>
-                      {payment.isPaid && <span className="payment-paid-badge">Paid</span>}
-                      <strong>{formatCurrency(payment.amount)}</strong>
-                    </div>
-                  </div>
-                ))}
-              </div>
             )}
             <div className="payment-modal-actions">
               <button
                 type="button"
                 className="secondary-action-btn"
-                onClick={handleCloseDaySummaryModal}
+                onClick={handleCloseAddPaymentModal}
+                disabled={isAddSubmitting}
               >
-                Close
+                Cancel
+              </button>
+              <button type="submit" disabled={isAddSubmitting}>
+                {isAddSubmitting ? 'Saving...' : 'Save Payment'}
               </button>
             </div>
+          </form>
+        </AppDialog>
+      )}
+
+      {editTarget && (
+        <AppDialog
+          contentClassName="payment-modal"
+          labelledBy="edit-payment-heading"
+          onClose={handleCloseEditModal}
+          dismissible={!isEditSubmitting}
+        >
+          <div className="payment-modal-header">
+            <h2 id="edit-payment-heading">Edit Payment Amount</h2>
+          </div>
+          <div className="recurring-delete-copy">
+            <p>
+              Update <strong>{editTarget.title}</strong> for{' '}
+              <strong>{formatShortDateDisplay(parseInputDate(editTarget.date))}</strong>.
+            </p>
+            {editTarget.kind === 'recurring' && (
+              <p>
+                Choose whether to update only this occurrence, this and future occurrences, or the
+                whole series.
+              </p>
+            )}
+          </div>
+          <form className="payment-form edit-payment-form" onSubmit={handleSubmitEditAmount}>
+            <input
+              disabled={isEditSubmitting}
+              type="number"
+              aria-label="Payment amount"
+              inputMode="decimal"
+              min="0.01"
+              step="0.01"
+              placeholder="Amount"
+              value={editAmount}
+              onChange={(event) => setEditAmount(event.target.value)}
+              required
+            />
+            {editTarget.kind === 'recurring' && (
+              <SelectField
+                disabled={isEditSubmitting}
+                aria-label="Apply amount change to"
+                value={editScope}
+                onChange={(event) => setEditScope(event.target.value as EditScope)}
+              >
+                <option value="single-instance">Single Instance</option>
+                <option value="this-and-future">This and Future</option>
+                <option value="all">All Instances</option>
+              </SelectField>
+            )}
+            <div className="payment-modal-actions">
+              <button
+                type="button"
+                className="secondary-action-btn"
+                onClick={handleCloseEditModal}
+                disabled={isEditSubmitting}
+              >
+                Cancel
+              </button>
+              <button type="submit" disabled={isEditSubmitting}>
+                {isEditSubmitting ? 'Saving...' : 'Save Amount'}
+              </button>
+            </div>
+          </form>
+        </AppDialog>
+      )}
+
+      {recurringDeleteTarget && (
+        <AppDialog
+          contentClassName="payment-modal recurring-delete-modal"
+          labelledBy="recurring-delete-heading"
+          onClose={handleCloseRecurringDeleteModal}
+          dismissible={!isRecurringDeleteSubmitting}
+          maxWidth={520}
+        >
+          <div className="payment-modal-header">
+            <h2 id="recurring-delete-heading">Remove Recurring Payment</h2>
+          </div>
+          <div className="recurring-delete-copy">
+            <p>
+              Choose how to remove <strong>{recurringDeleteTarget.title}</strong> from{' '}
+              <strong>{formatShortDateDisplay(parseInputDate(recurringDeleteTarget.date))}</strong>.
+            </p>
+          </div>
+          <div className="payment-modal-actions recurring-delete-actions">
+            <button
+              type="button"
+              className="secondary-action-btn"
+              onClick={handleCloseRecurringDeleteModal}
+              disabled={isRecurringDeleteSubmitting}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="secondary-action-btn"
+              onClick={() => handleRecurringDeleteChoice('this-and-future')}
+              disabled={isRecurringDeleteSubmitting}
+            >
+              {isRecurringDeleteSubmitting ? 'Saving...' : 'Remove This and Future'}
+            </button>
+            <button
+              type="button"
+              className="danger-action-btn"
+              onClick={() => handleRecurringDeleteChoice('all')}
+              disabled={isRecurringDeleteSubmitting}
+            >
+              {isRecurringDeleteSubmitting ? 'Saving...' : 'Remove All'}
+            </button>
+          </div>
+        </AppDialog>
+      )}
+
+      {singleDeleteTarget && (
+        <AppDialog
+          contentClassName="payment-modal recurring-delete-modal"
+          labelledBy="single-delete-heading"
+          onClose={handleCloseSingleDeleteModal}
+          dismissible={!isSingleDeleteSubmitting}
+          maxWidth={520}
+        >
+          <div className="payment-modal-header">
+            <h2 id="single-delete-heading">Remove Payment</h2>
+          </div>
+          <div className="recurring-delete-copy">
+            <p>
+              Remove <strong>{singleDeleteTarget.title}</strong> on{' '}
+              <strong>{formatShortDateDisplay(parseInputDate(singleDeleteTarget.date))}</strong>?
+            </p>
+          </div>
+          <div className="payment-modal-actions recurring-delete-actions">
+            <button
+              type="button"
+              className="secondary-action-btn"
+              onClick={handleCloseSingleDeleteModal}
+              disabled={isSingleDeleteSubmitting}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="danger-action-btn"
+              onClick={handleConfirmSingleDelete}
+              disabled={isSingleDeleteSubmitting}
+            >
+              {isSingleDeleteSubmitting ? 'Removing...' : 'Remove'}
+            </button>
+          </div>
+        </AppDialog>
+      )}
+
+      {daySummaryTarget && (
+        <AppDialog
+          contentClassName="payment-modal day-summary-modal"
+          labelledBy="day-summary-heading"
+          onClose={handleCloseDaySummaryModal}
+          maxWidth={640}
+        >
+          <div className="payment-modal-header">
+            <h2 id="day-summary-heading">
+              Payments for {formatShortDateDisplay(parseInputDate(daySummaryTarget.date))}
+            </h2>
+            <button
+              type="button"
+              className="payments-visibility-btn"
+              onClick={() => {
+                if (hasPaidDaySummaryPayments) {
+                  setShowAllDaySummaryPayments((current) => !current);
+                }
+              }}
+              aria-pressed={showAllDaySummaryPayments}
+              aria-label={
+                showAllDaySummaryPayments ? 'Show unpaid payments only' : 'Show all payments'
+              }
+              title={showAllDaySummaryPayments ? 'Show unpaid only' : 'View all payments'}
+              disabled={!hasPaidDaySummaryPayments}
+            >
+              {showAllDaySummaryPayments ? (
+                <EyeSlash size={16} aria-hidden="true" />
+              ) : (
+                <Eye size={16} aria-hidden="true" />
+              )}
+            </button>
+          </div>
+          {visibleDaySummaryPayments.length === 0 ? (
+            <p className="empty-state">
+              {showAllDaySummaryPayments
+                ? 'No payments for this day.'
+                : 'No unpaid payments for this day.'}
+            </p>
+          ) : (
+            <div className="day-summary-list">
+              {visibleDaySummaryPayments.map((payment) => (
+                <div key={`${payment.id}-summary`} className="day-summary-item">
+                  <div className={payment.isPaid ? 'payment-details paid' : 'payment-details'}>
+                    <strong>{payment.title}</strong>
+                    {payment.kind === 'recurring' && (
+                      <span className="payment-recurring-badge">Recurring monthly</span>
+                    )}
+                    <span>{formatShortDateDisplay(parseInputDate(payment.date))}</span>
+                  </div>
+                  <div>
+                    <span className={`payment-type ${payment.type}`}>{payment.type}</span>
+                    {payment.isPaid && <span className="payment-paid-badge">Paid</span>}
+                    <strong>{formatCurrency(payment.amount)}</strong>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="payment-modal-actions">
+            <button
+              type="button"
+              className="secondary-action-btn"
+              onClick={handleCloseDaySummaryModal}
+            >
+              Close
+            </button>
+          </div>
         </AppDialog>
       )}
     </section>

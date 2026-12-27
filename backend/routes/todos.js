@@ -80,7 +80,7 @@ router.patch('/reorder', async (req, res) => {
     // replaced, or the previous order remains intact. New/deleted tasks need
     // no second write; reads ignore removed IDs and append unordered tasks.
     const saveOrder = () => TodoOrder.findOneAndUpdate(
-      { _id: userId }, { $set: { todoIds } }, { upsert: true, new: true, runValidators: true }
+      { _id: userId }, { $set: { todoIds } }, { upsert: true, returnDocument: 'after', runValidators: true }
     );
     try {
       await saveOrder();
@@ -134,7 +134,7 @@ router.put('/:id', async (req, res) => {
     const updatedTodo = await Todo.findOneAndUpdate(
       { _id: id, userId },
       updateData,
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
 
     res.json({ 

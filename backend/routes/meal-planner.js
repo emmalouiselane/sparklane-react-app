@@ -28,7 +28,7 @@ router.put('/', async (req, res) => {
     const saved = await MealPlan.findOneAndUpdate(
       { userId, revision },
       { $set: { plan: cleanPlan }, $inc: { revision: 1 } },
-      { new: true, upsert: revision === 0, runValidators: true }
+      { returnDocument: 'after', upsert: revision === 0, runValidators: true }
     );
     if (!saved) 
       return res.status(409).json({ error: 'Your plan changed on another device' });
